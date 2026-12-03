@@ -1,0 +1,17 @@
+{
+  "name": "visual-benchmark-design",
+  "displayName": "Visual Benchmark Design (1:1 Soul-First Visual Workflow)",
+  "version": "1.0.0",
+  "description": "Visual-first 5-stage 1:1 soul-benchmarking workflow for any visual design deliverable across Antigravity, Codex, and Claude Code: scout 5+ top-tier benchmarks, extract visual soul, produce bespoke adaptations, compose true-aspect side-by-side comparison boards, and gate production on explicit user approval.",
+  "author": {
+    "name": "Edward",
+    "url": "https://github.com/edwardxuuu-precious"
+  },
+  "homepage": "https://github.com/edwardxuuu-precious/visual-benchmark-design-skill",
+  "repository": "https://github.com/edwardxuuu-precious/visual-benchmark-design-skill",
+  "suggestedPrompts": [
+    "Use visual-benchmark-design to redesign this landing page hero with 5 live top-tier benchmarks and 1:1 comparison boards",
+    "Use visual-benchmark-design to design 5 Xiaohongshu 3:4 cover options from top benchmarks before exporting final assets",
+    "Use visual-benchmark-design to benchmark and produce new 1:1 e-commerce product hero visuals"
+  ]
+}
