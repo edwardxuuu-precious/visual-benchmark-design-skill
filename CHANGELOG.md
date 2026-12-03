@@ -2,6 +2,18 @@
 
 All notable changes to `visual-benchmark-design` are documented in this file.
 
+## [3.0.0] - 2026-12-03
+
+### Changed (4-Level True Progressive-Disclosure Architecture — ~75–80% Token Reduction)
+- **Lean `SKILL.md` Kernel (`<= 6.5 KB`, cut in half from `12.5 KB`):** Removed inline surface/CLI boilerplate and added an explicit **Strict Progressive Loading Table** forbidding preloading unused references or reading `scripts/*.py` source code, plus main-thread vision-token hygiene (inspect composite boards in main thread; delegate per-option pixel inspection to the disposable Blind Critic subagent).
+- **4 Self-Contained Domain Packs (`references/domains/*.md`, each `<= 5.5 KB`):** Replaced the monolithic `surfaces.md` + `sourcing-playbook.md` with `web-and-app.md`, `social-and-video.md`, `ecommerce-and-photo.md`, and `decks-and-print.md` so any single run loads only 1 domain file (~85% domain-rule token savings).
+- **Role-Scoped Blind Critic Module (`references/critic-checklist.md`):** Separated Stage 4 QA gates, 2-Second Brand Blindfold Test, and 8 Anti-Patterns out of authoring docs so the Blind Critic subagent reads only its compact checklist while the main thread spends **0 tokens** on it.
+- **Consolidated Stage 3 Craft & Firewall (`references/craft-and-firewall.md`):** Merged Token Arbitration, Originality Firewall, 3-Layer DNA / 7 Axes, Beat-It precedence, and Bad-vs-Good calibration anchors into one Stage 3 module.
+
+### Added
+- `compose_side_by_side.py --init-run <run_dir>`: Scaffolds Stage 1 directories + `benchmark_run.json` (with `section_archetype`) and prints workspace `.visual-benchmark/taste_log.jsonl` automatically so `steering-and-revision.md` costs **0 tokens** on happy-path runs.
+- Enforced `SKILL.md <= 6.5 KB`, per-module progressive-disclosure byte caps, recursive `references/**/*.md` link validation, and `--init-run` regression testing in `verify_all.py`.
+
 ## [2.2.0] - 2026-12-03
 
 ### Changed (Real-World Live Test Upgrades)

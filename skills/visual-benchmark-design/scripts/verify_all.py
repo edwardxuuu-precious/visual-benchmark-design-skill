@@ -3,8 +3,8 @@
 Deterministic self-test and real-failure regression suite for visual-benchmark-design.
 
 Checks:
-1. Plugin manifest, SKILL.md frontmatter, anti-bloat byte budget (<= 12.5 KB), all relative links,
-   and evals/trigger_cases.json schema.
+1. Plugin manifest, SKILL.md frontmatter, progressive-disclosure byte caps (SKILL.md <= 6.5 KB + per-module caps),
+   all relative links, --init-run manifest/taste-log scaffold, and evals/trigger_cases.json schema.
 2. Bug regressions (B1-B5):
    - B1: Wide Amazon A+ banner (1464x300) scales proportionally to 960x197 (no 240px distortion).
    - B2: RGBA transparent PNG composites over matte_rgb (never black); EXIF Orientation=6 transposes upright.
@@ -62,7 +62,7 @@ def check_frontmatter_links_and_evals() -> None:
     assert_true(skill_md.is_file(), f"Missing {skill_md}")
     raw = skill_md.read_text(encoding="utf-8")
     byte_len = len(raw.encode("utf-8"))
-    assert_true(byte_len <= 12500, f"SKILL.md exceeds 12.5 KB anti-bloat cap: {byte_len} bytes")
+    assert_true(byte_len <= 6656, f"SKILL.md exceeds 6.5 KB progressive-disclosure cap: {byte_len} bytes")
 
     fm_match = re.match(r"^---\n(.*?)\n---\n", raw, re.DOTALL)
     assert_true(fm_match is not None, "SKILL.md missing YAML frontmatter")
@@ -79,6 +79,28 @@ def check_frontmatter_links_and_evals() -> None:
         "section_archetype" in raw,
         "SKILL.md must enforce explicit section_archetype functional parity",
     )
+    assert_true(
+        "Never preload all reference files" in raw,
+        "SKILL.md must declare strict progressive-loading rule",
+    )
+
+    # Verify progressive-disclosure module inventory and per-file anti-bloat byte caps
+    refs_dir = SKILL_DIR / "references"
+    expected_caps = {
+        "domains/web-and-app.md": 5500,
+        "domains/social-and-video.md": 5500,
+        "domains/ecommerce-and-photo.md": 5500,
+        "domains/decks-and-print.md": 5500,
+        "critic-checklist.md": 5500,
+        "craft-and-firewall.md": 8500,
+        "asset-compositing.md": 8500,
+        "steering-and-revision.md": 8000,
+    }
+    for rel_mod, cap in expected_caps.items():
+        mod_path = refs_dir / rel_mod
+        assert_true(mod_path.is_file(), f"Missing progressive-disclosure module: {rel_mod}")
+        mod_len = len(mod_path.read_bytes())
+        assert_true(mod_len <= cap, f"Module {rel_mod} exceeds cap ({mod_len} > {cap} bytes)")
 
     plugin_json = REPO_ROOT / "plugin.json"
     if plugin_json.is_file():
@@ -98,7 +120,7 @@ def check_frontmatter_links_and_evals() -> None:
         assert_true(len(pos_explore) >= 2, "trigger_cases.json must include >=2 explore positive cases")
         assert_true(len(neg) >= 4, "trigger_cases.json must include >=4 negative exclusion cases")
 
-    md_files = [skill_md, *sorted((SKILL_DIR / "references").glob("*.md"))]
+    md_files = [skill_md, *sorted(refs_dir.rglob("*.md"))]
     for doc_name in ("README.md", "README.zh-CN.md"):
         doc_path = REPO_ROOT / doc_name
         if doc_path.is_file():
@@ -117,21 +139,21 @@ def check_frontmatter_links_and_evals() -> None:
             assert_true(resolved.exists(), f"Broken link in {md}: {target} -> {resolved}")
 
     # Validate embedded JSON blocks in steering-and-revision.md parse cleanly (benchmark_run.json & taste_log.jsonl)
-    sr_md = SKILL_DIR / "references" / "steering-and-revision.md"
+    sr_md = refs_dir / "steering-and-revision.md"
     if sr_md.is_file():
         json_blocks = re.findall(r"```json\n(.*?)\n```", sr_md.read_text(encoding="utf-8"), re.DOTALL)
         assert_true(len(json_blocks) >= 2, "Expected >=2 JSON schema examples in steering-and-revision.md")
         for idx, blk in enumerate(json_blocks):
             json.loads(blk)
 
-    print(f"[PASS] Frontmatter ({byte_len} bytes <= 12.5 KB), manifest, evals, JSON examples, and all relative links verified")
+    print(f"[PASS] Progressive disclosure (SKILL.md {byte_len} bytes <= 6.5 KB + 8 capped modules), manifest, evals, JSON examples, and all relative links verified")
 
 
 def check_compositor_and_regressions() -> None:
     with tempfile.TemporaryDirectory(prefix="vbd_test_") as td:
         tmp = Path(td)
 
-        # 0. Presets check including un-conflated surfaces and 300 DPI A4
+        # 0. Presets check including un-conflated surfaces, 300 DPI A4, and v3.0 --init-run
         res = run_cli(["--list-presets"])
         assert_true(res.returncode == 0, f"--list-presets failed: {res.stderr}")
         for preset in (
@@ -142,6 +164,28 @@ def check_compositor_and_regressions() -> None:
             assert_true(preset in res.stdout, f"Missing preset: {preset}")
         assert_true(csb.PRESETS["a4-print-300dpi"][:2] == (2480, 3508), "a4-print-300dpi must be 2480x3508")
         assert_true(csb.PRESETS["youtube-thumb"][:2] == (1280, 720), "youtube-thumb must be 1280x720")
+
+        # v3.0 --init-run test (scaffolds dirs + benchmark_run.json + reads taste_log.jsonl without loading steering docs)
+        ws_dir = tmp / "fake_ws"
+        (ws_dir / ".visual-benchmark").mkdir(parents=True)
+        (ws_dir / ".visual-benchmark" / "taste_log.jsonl").write_text(
+            '{"date":"2026-12-03","surface":"desktop","proven_archetype":"3-angle-bento"}\n',
+            encoding="utf-8",
+        )
+        init_dir = tmp / "run_init_test"
+        res_init = run_cli([
+            "--init-run", str(init_dir),
+            "--mode", "explore",
+            "--surface", "desktop",
+            "--section-archetype", "transactional-hardware-buy-box-pdp",
+            "--workspace", str(ws_dir),
+        ])
+        assert_true(res_init.returncode == 0, f"--init-run failed: {res_init.stderr}")
+        assert_true("3-angle-bento" in res_init.stdout, f"--init-run missed taste_log precedent: {res_init.stdout}")
+        m_json = json.loads((init_dir / "benchmark_run.json").read_text(encoding="utf-8"))
+        assert_true(m_json["section_archetype"] == "transactional-hardware-buy-box-pdp", f"Bad manifest: {m_json}")
+        assert_true(m_json["taste_memory_loaded"] is True, f"taste_memory_loaded should be True: {m_json}")
+        assert_true((init_dir / "boards").is_dir() and (init_dir / "renders").is_dir(), "Missing scaffolded run subdirs")
 
         # B1 regression: wide Amazon A+ banner (1464x300) must scale to 960x197 (NOT clamped to 240px!)
         ref_ap = tmp / "ref_aplus.png"

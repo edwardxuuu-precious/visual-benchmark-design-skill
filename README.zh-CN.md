@@ -3,20 +3,19 @@
 [English](./README.md) | 简体中文
 
 [![CI](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-2.2.0-blue)
+![Version](https://img.shields.io/badge/version-3.0.0-blue)
 ![Python](https://img.shields.io/badge/python-%3E%3D3.9-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
-一套面向**全品类高质感视觉对标、结构模仿与品牌再创作**的 Agent Skill，原生支持 **Google Antigravity**、**OpenAI Codex** 与 **Claude Code**，覆盖官网模块、落地页、Web/移动端 App UI、产品摄影、电商主图与亚马逊 A+、信息流广告、海报、小红书 3:4 轮播、YouTube 缩略图、可编辑 `.pptx` Pitch Deck、印刷包装与品牌视觉系统。
+一套面向**全品类高质感视觉对标、结构模仿与品牌再创作**的 Agent Skill，原生支持 **Google Antigravity**、**OpenAI Codex** 与 **Claude Code**，覆盖官网模块、商品页 PDP、落地页、Web/移动端 App UI、产品摄影、亚马逊主图与 A+、信息流广告、海报、小红书 3:4 轮播、YouTube 缩略图、可编辑 `.pptx` Pitch Deck、印刷包装与品牌视觉系统。
 
-## `v2.2` 核心思路框架
+## `v3.0` 四层渐进式懒加载架构
 
-1. **先定说服点与精确模块类别**：找图前先锁死“给谁看、打消什么顾虑、拿什么真证据”，并显式声明本次 `section_archetype` 与必备功能槽位（例如商品购买区 PDP 必须有图库+选配+价格+购买按钮）。
-2. **保底 3 张严格同类别、风格微异的优质参考**：严禁把品牌宣传大字首屏和商品购买区混在一起对标；即使 `mimic` 模式只给 1–2 张参考，也会自动按**严格同类别、跨行业非竞品**补齐到至少 3 张。
-3. **直出我方实做方案（不拿别人截屏强停让你脑补）**：默认不在 Stage 2.5 拿别人家的原始网页截屏暂停让你想象，而是内部完成三层混搭规划后，**直接把对应你这个 section 的 2–3 套实做设计稿渲染出来**，跑完 Chrome 硬检与独立盲审，在 Stage 4 一次性把**我方成品对比板**摆给你挑（仅在你显式要求“先看参考再做”时才预停）。
-4. **三层拆解混搭 + 挑刺反超**：把参考拆成**骨架布局 / 光影材质 / 字体符号**三层按需混搭，同时强制挑出原对标的一个毛病并明确我方在哪一点反超它。
-5. **两步无损落地**：先立住精确比例的参数化骨架，再 100% 置换我方真产品、授权字体、合规文案与原创分化要素，告别“文字拆解像大师、动手画回默认模板”。
-6. **可选审美与结果记忆**：工作区存在 `.visual-benchmark/taste_log.jsonl` 时自动读取你的偏好与忌口，交付后追加 1 行判例与视觉假设（支持后续回填真实点击率/转化结果），越用越懂你。
+1. **极简主入口 + 严控上下文（`SKILL.md <= 6.5 KB`）**：主入口体积直接砍半至 `~1,600 Token`，内置硬性「按需加载路由表」：禁止预读无关文档、禁止读取 `scripts/*.py` 源码；单次任务只加载 **1 个对应媒介包**，盲审清单仅由隔离评审子 Agent 读取（主对话 `0 Token`），改稿词典与生图协议未触发时不加载，整体文本 Token 消耗直降 **~75%–80%**。
+2. **先定说服点与精确模块类别**：找图前先锁死“给谁看、打消什么顾虑、拿什么真证据”以及 `section_archetype` 必备功能槽位，并通过 `--init-run` 一键生成 `benchmark_run.json` 并自动读取 `.visual-benchmark/taste_log.jsonl`。
+3. **保底 3 张严格同类别、风格微异参考**：严禁把品牌宣传大字首屏和商品购买区混在一起对标；即使 `mimic` 模式只给 1–2 张参考，也会自动按**严格同类别、跨行业非竞品**补齐到至少 3 张。
+4. **直出我方实做方案（不拿别人截屏强停让你脑补）**：默认内部完成三层混搭规划后，**直接渲染 2–3 套对应你目标 section 的成品**，跑完 Chrome 硬检与独立盲审，在 Stage 4 一次性先摆出**我方成品对比板**给你挑（仅在显式要求“先看参考”时才预停）。
+5. **两步无损落地 + 挑刺反超 + 视觉 Token 瘦身**：先立住精确骨架再 100% 置换成品牌真资产与授权字体；主对话优先看合成总览板，将逐张细节与像素核验下放给用完即弃的独立盲审子 Agent。
 
 ## 极简双模式 + 排除门禁
 
@@ -25,16 +24,19 @@
 - **模式 2 — 对标探索（`explore`，默认）**：按跨品类配额采 3–5 张严格同类别差异化标杆 -> 内部规划 2–3 套方向/三层混搭配方 -> **直接精做并渲染我方成品** + Chrome/Pillow 硬检 + 独立盲审（`<=2` 轮）-> Stage 4 成品总览与对比板硬停拍板。
 - **多帧系列规则**：轮播、Pitch Deck 与多模块落地页先锁定**代表性版式锚点条**（覆盖封面/正文/主图表/尾页），Stage 5 剩余帧用 `--render-only` + `--series-strip` 全量硬检；亚马逊 A+ 纵栈用 `--vertical-stitch --strict-aspect` 逐条校验真实相邻接缝。
 
-## 模块化文档结构（`SKILL.md <= 12.5 KB`）
+## 渐进式按需加载结构（`SKILL.md <= 6.5 KB`）
 
-- [SKILL.md](./skills/visual-benchmark-design/SKILL.md)：双模式路由、7 条硬规则与 5 阶段门禁骨架。
-- [references/sourcing-playbook.md](./skills/visual-benchmark-design/references/sourcing-playbook.md)：8 大平台寻标路由表（官网、`xiaohongshu` MCP、YouTube CDN、Meta 广告库、独立站/亚马逊、App Store、Pitch Deck、`The Dieline` / `Fonts In Use`）与赢家筛法。
-- [references/surfaces.md](./skills/visual-benchmark-design/references/surfaces.md)：细分媒介画幅合同、原生早渲规范（`.pptx`、300 DPI 印刷）与多帧母版轨线蓝图。
-- [references/soul-rubric.md](./skills/visual-benchmark-design/references/soul-rubric.md)：三层拆解映射 7 轴视觉 DNA、分领域工艺模块、挑刺反超与 7 道 QA 门禁。
-- [references/calibration-examples.md](./skills/visual-benchmark-design/references/calibration-examples.md)：触发边界正反例、Stage 3 量化示例、三层混搭与反超示例、Stage 4 八大恐怖谷反例。
-- [references/originality-firewall.md](./skills/visual-benchmark-design/references/originality-firewall.md)：`brand-strict | brand-stretch | master-study` 仲裁、跨品类配额、多源混搭优势与 **2 秒品牌蒙眼防混淆测试**。
-- [references/asset-compositing.md](./skills/visual-benchmark-design/references/asset-compositing.md)：实拍机位盘点、双轨合成/重光协议、可见事实公式、矢量图表与商用 CJK 排版规则。
-- [references/steering-and-revision.md](./skills/visual-benchmark-design/references/steering-and-revision.md)：10 条口语微调词典、`LOCKED`/`MUTATED` 锁区手术、`benchmark_run.json` 与 `.visual-benchmark/taste_log.jsonl`。
+- [SKILL.md](./skills/visual-benchmark-design/SKILL.md)：极简双模式路由、7 条硬规则、5 阶段骨架与硬性按需读取路由表（`<= 6.5 KB`）。
+- **4 个独立媒介包（每次任务只加载对应的 1 个）：**
+  - [references/domains/web-and-app.md](./skills/visual-benchmark-design/references/domains/web-and-app.md)：官网模块、商品页 PDP、落地页、高密 SaaS 后台、移动端 App UI、OG 卡片与邮件头图。
+  - [references/domains/social-and-video.md](./skills/visual-benchmark-design/references/domains/social-and-video.md)：小红书（`xiaohongshu` MCP）、YouTube 缩略图、IG 4:5、9:16 Reels/TikTok/Remotion、数字海报与信息流广告。
+  - [references/domains/ecommerce-and-photo.md](./skills/visual-benchmark-design/references/domains/ecommerce-and-photo.md)：亚马逊主图（`#FFFFFF` + `>=85%`）、亚马逊 A+ 纵栈、独立站商品图与纯产品摄影。
+  - [references/domains/decks-and-print.md](./skills/visual-benchmark-design/references/domains/decks-and-print.md)：可编辑 `.pptx` Pitch Deck、300 DPI 印刷海报、包装刀版（`0` 竞品）与多媒介品牌系统。
+- **4 个按阶段/角色触发的专职模块（不触发不占 Token）：**
+  - [references/craft-and-firewall.md](./skills/visual-benchmark-design/references/craft-and-firewall.md)：Stage 3 — 三层拆解、7 轴量化 DNA、挑刺反超、令牌合同与原创防抄袭防火墙。
+  - [references/critic-checklist.md](./skills/visual-benchmark-design/references/critic-checklist.md)：Stage 4 **仅限独立盲审子 Agent 读取** — 7 道门禁、2 秒品牌蒙眼测试与 8 大反模式（主对话 `0 Token`）。
+  - [references/asset-compositing.md](./skills/visual-benchmark-design/references/asset-compositing.md)：仅在需要抠图、AI 重光/生图或矢量图表/商用中文字体排查时加载。
+  - [references/steering-and-revision.md](./skills/visual-benchmark-design/references/steering-and-revision.md)：仅在 Stage 4.5 用户提出微调或混搭时加载。
 
 ## 快速开始
 
@@ -53,13 +55,18 @@ python3 skills/visual-benchmark-design/scripts/verify_all.py
 ### 核心命令（`compose_side_by_side.py`）
 
 ```bash
-# Stage 2.5：生成 3-5 张差异化参考的快速方向筛选板
+# Stage 1：一键初始化工作目录、benchmark_run.json 并自动读取 taste_log.jsonl（无需读改稿文档）
+python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
+  --init-run scratch/my_pdp_run --mode explore --surface desktop \
+  --section-archetype transactional-hardware-buy-box-pdp --transfer-contract brand-strict
+
+# Stage 4：生成我方 3 套成品直接对比总览板
 python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
   --ref-board \
-  --inputs refs/ref_a.png refs/ref_b.png refs/ref_c.png \
-  --labels "REF A | 暗底工业风" "REF B | 暖纸编辑风" "REF C | 强对比微距" \
-  --title "Stage 2.5 方向筛选板 — 请挑选 1-2 个方向或拼装方案" \
-  --out boards/direction_board.png
+  --inputs renders/option_a.png renders/option_b.png renders/option_c.png \
+  --labels "OPTION A | 冷静分栏" "OPTION B | 三视角 Bento" "OPTION C | 阳光洞石" \
+  --title "我方 3 套成品对比总览 — 直接挑选或混搭" \
+  --out boards/our_options_showcase.png
 
 # Stage 4：渲染 HTML + 断图/真字体/溢出硬检 + 安全区红线 + 眯眼/灰度/180px 诊断条
 python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \

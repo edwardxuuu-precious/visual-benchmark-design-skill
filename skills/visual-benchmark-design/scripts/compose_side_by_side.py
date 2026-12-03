@@ -998,7 +998,7 @@ def compose_diagnostic_strip(
     draw.text((rx + 222, y + 6), "OUR 180px (#FFFFFF)", fill=(40, 40, 44), font=small_font)
     y += thumb_row_h + pad
 
-    # Footer telemetry summary (0-100 perceptual luminance scale matching calibration-examples.md)
+    # Footer telemetry summary (0-100 perceptual luminance scale matching craft-and-firewall.md)
     ref_t = telemetry["ref"]
     our_t = telemetry["our"]
     fonts_note = ""
@@ -1306,6 +1306,12 @@ def build_parser() -> argparse.ArgumentParser:
         description="Render and compose true-aspect 1:1 visual benchmark boards and diagnostics."
     )
     ap.add_argument("--list-presets", action="store_true", help="Print built-in canvas presets and exit")
+    ap.add_argument("--init-run", metavar="RUN_DIR", help="Scaffold Stage 1 run directory + benchmark_run.json and print workspace taste_log.jsonl if present")
+    ap.add_argument("--mode", choices=["explore", "mimic"], default="explore", help="Workflow mode for --init-run (default: explore)")
+    ap.add_argument("--surface", default="desktop", help="Target surface/preset name for --init-run (default: desktop)")
+    ap.add_argument("--section-archetype", default="", help="Exact section archetype for --init-run (e.g. transactional-hardware-buy-box-pdp)")
+    ap.add_argument("--transfer-contract", choices=["brand-strict", "brand-stretch", "master-study"], default="brand-strict", help="Token transfer contract for --init-run")
+    ap.add_argument("--workspace", default=".", help="Workspace root to check for .visual-benchmark/taste_log.jsonl during --init-run")
     ap.add_argument("--render-only", action="store_true", help="Render --html with full preflight audit directly to --out (no --ref needed; ideal for Stage 5 multi-frame slides)")
     ap.add_argument("--ref-board", action="store_true", help="Compose a compact Stage 2.5 Reference Direction Board from 3-5 refs")
     ap.add_argument("--contact-sheet", action="store_true", help="Combine multiple boards into one overview PNG")
@@ -1387,6 +1393,43 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.list_presets:
         for name, (w, h, dpr) in PRESETS.items():
             print(f"{name:16s} {w:4d}x{h:<4d} (default dpr={dpr:g})")
+        return 0
+
+    if args.init_run:
+        run_root = Path(args.init_run).resolve()
+        for sub in ("refs", "renders", "boards", "reports", "html"):
+            (run_root / sub).mkdir(parents=True, exist_ok=True)
+        ws_root = Path(args.workspace).resolve()
+        taste_path = ws_root / ".visual-benchmark" / "taste_log.jsonl"
+        taste_lines: list[str] = []
+        if taste_path.is_file():
+            taste_lines = [ln.strip() for ln in taste_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        manifest = {
+            "run_id": run_root.name,
+            "mode": args.mode,
+            "scope": "single-frame",
+            "surface": args.surface,
+            "section_archetype": args.section_archetype or "declare-in-stage-1",
+            "transfer_contract": args.transfer_contract,
+            "persuasion_core": {"audience_state": "", "belief_shift": "", "visual_proof": ""},
+            "available_sku_angles": [],
+            "taste_memory_loaded": bool(taste_lines),
+            "benchmarks": [],
+            "selected_recipes": [],
+            "candidates": [],
+            "decision": {"winner": "", "locked_elements": [], "mutated_elements": []},
+            "retro": {"critic_missed_issues": [], "human_revision_cause": ""},
+        }
+        manifest_path = run_root / "benchmark_run.json"
+        if not manifest_path.exists():
+            manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"Initialized run workspace: {manifest_path}")
+        if taste_lines:
+            print(f"Loaded {len(taste_lines)} taste_log precedent(s) from {taste_path}:")
+            for ln in taste_lines[-5:]:
+                print(ln)
+        else:
+            print(f"No taste_log.jsonl found at {taste_path} (optional; create at Stage 5).")
         return 0
 
     if not args.out:

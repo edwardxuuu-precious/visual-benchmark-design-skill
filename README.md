@@ -3,20 +3,20 @@
 English | [简体中文](./README.zh-CN.md)
 
 [![CI](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-2.2.0-blue)
+![Version](https://img.shields.io/badge/version-3.0.0-blue)
 ![Python](https://img.shields.io/badge/python-%3E%3D3.9-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
-A visual-first benchmarking, structural imitation, and creative synthesis skill for AI agents across **Google Antigravity**, **OpenAI Codex**, and **Claude Code**. Works across website sections, landing pages, mobile/web app UI, product photography, e-commerce main and A+ images, ad creatives, posters, social covers and carousels (Xiaohongshu, YouTube thumbnails, Instagram), editable pitch decks, packaging, and brand systems.
+A visual-first benchmarking, structural imitation, and creative synthesis skill for AI agents across **Google Antigravity**, **OpenAI Codex**, and **Claude Code**. Works across website sections, PDPs, landing pages, customer-facing app UI, product photography, Amazon main/A+, ad creatives, posters, social covers and carousels (Xiaohongshu, YouTube thumbnails, Instagram, Reels), editable pitch decks, packaging, and brand systems.
 
-## Core design philosophy (v2.2)
+## Core design philosophy (v3.0 — 4-Level Progressive Disclosure)
 
-1. **Persuasion before aesthetics:** Lock audience skepticism, belief shift, and the concrete visual proof object *before* hunting references.
-2. **Minimum 3 stylistically varied, strictly same-section references:** Every reference in the `>= 3` set must share the exact same `section_archetype` and functional UI slots (e.g., Buy-Box PDP vs. Brand Editorial Hero — never mix categories). Even in `mimic` mode when you bring 1–2 favorites, top up with cross-category same-section refs to `>= 3`.
-3. **Direct-to-render Stage 4 gallery (one high-value human gate):** Instead of pausing on raw screenshots of other brands and asking you to imagine how your section might look, the agent internally synthesizes `2–3` distinct directions / **3-layer remix recipes**, builds and audits **actual rendered candidates of your own section**, runs an isolated blind Visual Critic, and presents your finished options side-by-side at Stage 4. (Raw `--ref-board` preview pause is opt-in only.)
-4. **Critique and beat the benchmark:** Every adaptation explicitly names one weakness or compromise in the benchmark and beats it for our product truth and channel.
-5. **Two-step lossless build:** Reconstruct clean structural skeleton proportions first, then transmute 100% into real brand assets, licensed fonts, verified copy, and originality safeguards.
-6. **Optional taste and outcome memory:** Read/append lightweight precedents in `.visual-benchmark/taste_log.jsonl` so the workflow learns your likes, allergies, and real CTR/conversion winners over time.
+1. **Token-lean progressive disclosure (`SKILL.md <= 6.5 KB`):** Instead of dumping 14 surfaces and every QA/revision playbook into context upfront, `SKILL.md` acts as a lean `~1,600-token` router with an explicit **Lazy-Load Routing Table**. Each run loads **only 1 of 4 Domain Packs**, loads `craft-and-firewall.md` only at Stage 3, keeps `critic-checklist.md` strictly inside the disposable Stage 4 Blind Critic subagent (`0` main-thread tokens), and skips `asset-compositing.md` / `steering-and-revision.md` whenever unused (**~75–80% text-token savings**).
+2. **Persuasion & exact section archetype first:** Lock audience skepticism, belief shift, visual proof, and exact `section_archetype` + functional UI slots before scouting; scaffold `benchmark_run.json` and read `.visual-benchmark/taste_log.jsonl` directly via `--init-run`.
+3. **Minimum 3 stylistically varied, strictly same-section references:** Every reference in the `>= 3` set must share the exact same `section_archetype` (e.g., Buy-Box PDP vs. Brand Editorial Hero — never mix categories).
+4. **Direct-to-render Stage 4 gallery:** Internally synthesize `2–3` distinct directions / **3-layer remix recipes**, build and audit **actual rendered candidates of your own section**, run an isolated blind Visual Critic, and present your finished options side-by-side at Stage 4 (raw `--ref-board` preview pause is opt-in only).
+5. **Two-step lossless build + Beat-It transcendence:** Reconstruct clean structural proportions first, transmute 100% into real brand assets, licensed fonts, verified copy, and originality safeguards, and explicitly beat 1 flaw in each benchmark.
+6. **Optional taste and outcome memory:** Persist lightweight precedents in `.visual-benchmark/taste_log.jsonl` so future runs remember approved traits, allergies, and real-world conversion outcomes.
 
 ## Two clear modes plus an exclusion gate
 
@@ -36,16 +36,19 @@ Stage 4.5: Surgical Steering   -> 10-phrase human steering dictionary + LOCKED/M
 Stage 5: Native Delivery & Log -> Ship native format (.pptx, 300 DPI print PDF, responsive staging web) + real-context proof + append taste_log
 ```
 
-## Reference architecture (`SKILL.md <= 12.5 KB`)
+## Progressive-disclosure architecture (`SKILL.md <= 6.5 KB`)
 
-- [SKILL.md](./skills/visual-benchmark-design/SKILL.md): Lean 2-mode router, 7 hard rules, and 5-stage gate index.
-- [references/sourcing-playbook.md](./skills/visual-benchmark-design/references/sourcing-playbook.md): Per-platform sourcing matrix (live web, `xiaohongshu` MCP, YouTube CDN, Meta Ad Library, DTC/Amazon, App Store, Deck archives, `The Dieline` / `Fonts In Use`) and winner filters.
-- [references/surfaces.md](./skills/visual-benchmark-design/references/surfaces.md): Un-conflated format contracts (`desktop`, `tablet`, `mobile`, `youtube-thumb`, `og-card`, `email-header`, native `.pptx`, `portrait-3x4`, `story`/`reels`, `amazon-main`, `aplus-hero`/`aplus-banner`/`aplus-std`, `a4-print-300dpi`) and Master-Rail Blueprint.
-- [references/soul-rubric.md](./skills/visual-benchmark-design/references/soul-rubric.md): 3 orthogonal layers mapped to 7 DNA axes, domain craft modules, and 7-gate QA with Beat-It and bounded critic protocol.
-- [references/calibration-examples.md](./skills/visual-benchmark-design/references/calibration-examples.md): Trigger boundaries, quantified Stage 3 exemplars, 3-layer remix + Beat-It examples, and 8 named Stage 4 anti-patterns.
-- [references/originality-firewall.md](./skills/visual-benchmark-design/references/originality-firewall.md): `brand-strict | brand-stretch | master-study` arbitration, cross-category quota, multi-source remix advantage, and the **2-Second Brand Blindfold Test**.
-- [references/asset-compositing.md](./skills/visual-benchmark-design/references/asset-compositing.md): SKU angle audit, Track A cutout composite vs. Track B grounded relight, visible-fact prompt formula, vector/chart rules, and commercial CJK typography rules.
-- [references/steering-and-revision.md](./skills/visual-benchmark-design/references/steering-and-revision.md): 10-phrase steering dictionary, `LOCKED`/`MUTATED` surgical delta boards, `benchmark_run.json`, and `.visual-benchmark/taste_log.jsonl`.
+- [SKILL.md](./skills/visual-benchmark-design/SKILL.md): Lean 2-mode router, 7 hard rules, 5-stage gate spine, and strict Lazy-Load Routing Table (`<= 6.5 KB`).
+- **4 Self-Contained Domain Packs (load ONLY 1 matching target surface):**
+  - [references/domains/web-and-app.md](./skills/visual-benchmark-design/references/domains/web-and-app.md): Web sections, PDPs, landing pages, dense SaaS dashboards, mobile app UI, OG cards & email headers.
+  - [references/domains/social-and-video.md](./skills/visual-benchmark-design/references/domains/social-and-video.md): Xiaohongshu (`xiaohongshu` MCP), YouTube thumbnails, Instagram 4:5, Reels/TikTok/Remotion 9:16, digital posters & paid ads.
+  - [references/domains/ecommerce-and-photo.md](./skills/visual-benchmark-design/references/domains/ecommerce-and-photo.md): Amazon Main (`#FFFFFF` + `>=85%`), Amazon A+ (`970px` / `1464px` `--vertical-stitch`), Shopify tiles & product photography.
+  - [references/domains/decks-and-print.md](./skills/visual-benchmark-design/references/domains/decks-and-print.md): Editable `.pptx` pitch decks (`Render-Native-Early`), 300 DPI print posters, packaging dielines (`0` competitors) & brand systems.
+- **4 Role / Trigger-Scoped Specialist Modules (0 tokens until triggered):**
+  - [references/craft-and-firewall.md](./skills/visual-benchmark-design/references/craft-and-firewall.md): Stage 3 — 3-layer visual DNA, 7 quantified axes, Beat-It rules, Token Transfer Contract & Originality Firewall.
+  - [references/critic-checklist.md](./skills/visual-benchmark-design/references/critic-checklist.md): Stage 4 **Blind Critic Subagent ONLY** — 7 QA gates, 2-Second Brand Blindfold Test & 8 anti-patterns (`0` main-thread tokens).
+  - [references/asset-compositing.md](./skills/visual-benchmark-design/references/asset-compositing.md): Loaded ONLY when generating/relighting/compositing new photos or CJK/vector charts.
+  - [references/steering-and-revision.md](./skills/visual-benchmark-design/references/steering-and-revision.md): Loaded ONLY at Stage 4.5 when the user requests surgical revisions or hybrid splices.
 
 ## Quick start
 
@@ -64,13 +67,18 @@ python3 skills/visual-benchmark-design/scripts/verify_all.py
 ### Core CLI commands (`compose_side_by_side.py`)
 
 ```bash
-# Stage 2.5: Fast Reference Direction Board (cut 3-5 varied refs down to 1-2 winners/remixes)
+# Stage 1: Scaffold run directory + benchmark_run.json & load workspace taste_log.jsonl (0 tokens reading schema docs)
+python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
+  --init-run scratch/my_pdp_run --mode explore --surface desktop \
+  --section-archetype transactional-hardware-buy-box-pdp --transfer-contract brand-strict
+
+# Stage 4: Showcase our rendered options side-by-side (or opt-in ref board)
 python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
   --ref-board \
-  --inputs refs/ref_a.png refs/ref_b.png refs/ref_c.png \
-  --labels "REF A | Dark Monolith" "REF B | Warm Editorial" "REF C | Technical Macro" \
-  --title "Stage 2.5 Direction Funnel — Pick 1-2 Directions or Mix Layers" \
-  --out boards/direction_board.png
+  --inputs renders/option_a.png renders/option_b.png renders/option_c.png \
+  --labels "OPTION A | Calm Split" "OPTION B | 3-Angle Bento" "OPTION C | Warm Travertine" \
+  --title "Rendered Candidates — Pick Winner or Request Hybrid" \
+  --out boards/our_options_showcase.png
 
 # Stage 4: Render HTML via ephemeral local HTTP server with broken-img/font/overflow audit,
 # preserve full-res PNG, save telemetry JSON, and output compact squint/grayscale/180px diagnostic strip
