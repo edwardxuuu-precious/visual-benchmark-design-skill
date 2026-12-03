@@ -13,9 +13,9 @@ Checks:
    - B4: --save-our-png preserves native full-res HTML render; a4-print-300dpi is 2480x3508.
    - B5: Left and Right panel headers share identical neutral achromatic color (zero green bias).
 3. Diagnostics & multi-frame modes:
-   - --diagnostic (squint blur, grayscale, 180px/240px thumbnails), --safe-zone (youtube/xhs/story/print-bleed),
-     --series-strip, --vertical-stitch, --json-report, --strict-aspect (3% threshold),
-     low-res upscale warning (>1.5x), and auto-grid --contact-sheet.
+   - --diagnostic (squint blur, grayscale, 180px dark/light thumbnails), --safe-zone (youtube/xhs/xhs-inner/story/reels/print-bleed),
+     --render-only, --series-strip, --vertical-stitch, --json-report, --strict-aspect (3% threshold),
+     amazon-main #FFFFFF/fill/alpha audit, low-res upscale warning (>1.5x), and auto-grid --contact-sheet.
 """
 
 from __future__ import annotations
@@ -112,7 +112,15 @@ def check_frontmatter_links_and_evals() -> None:
             resolved = (md.parent / rel).resolve()
             assert_true(resolved.exists(), f"Broken link in {md}: {target} -> {resolved}")
 
-    print(f"[PASS] Frontmatter ({byte_len} bytes <= 12.5 KB), manifest, evals, and all relative links verified")
+    # Validate embedded JSON blocks in steering-and-revision.md parse cleanly (benchmark_run.json & taste_log.jsonl)
+    sr_md = SKILL_DIR / "references" / "steering-and-revision.md"
+    if sr_md.is_file():
+        json_blocks = re.findall(r"```json\n(.*?)\n```", sr_md.read_text(encoding="utf-8"), re.DOTALL)
+        assert_true(len(json_blocks) >= 2, "Expected >=2 JSON schema examples in steering-and-revision.md")
+        for idx, blk in enumerate(json_blocks):
+            json.loads(blk)
+
+    print(f"[PASS] Frontmatter ({byte_len} bytes <= 12.5 KB), manifest, evals, JSON examples, and all relative links verified")
 
 
 def check_compositor_and_regressions() -> None:
@@ -123,8 +131,8 @@ def check_compositor_and_regressions() -> None:
         res = run_cli(["--list-presets"])
         assert_true(res.returncode == 0, f"--list-presets failed: {res.stderr}")
         for preset in (
-            "desktop", "slide-16x9", "youtube-thumb", "mobile", "story",
-            "square", "amazon-main", "portrait-3x4", "portrait-4x5",
+            "desktop", "tablet", "slide-16x9", "youtube-thumb", "og-card", "email-header",
+            "mobile", "story", "square", "amazon-main", "portrait-3x4", "portrait-4x5",
             "aplus-hero", "aplus-banner", "a4-print-300dpi",
         ):
             assert_true(preset in res.stdout, f"Missing preset: {preset}")
@@ -200,6 +208,9 @@ def check_compositor_and_regressions() -> None:
         rep_data = json.loads(json_rep.read_text(encoding="utf-8"))
         assert_true(rep_data["panel_size"] == [960, 600], f"Unexpected panel_size in report: {rep_data}")
         assert_true("luma_delta" in rep_data and "luma_p50" in rep_data["ref"], "Missing luma telemetry")
+        # W3-1: luma_p50 MUST be normalized on 0-100 scale (never 0-255!)
+        assert_true(0.0 <= rep_data["ref"]["luma_p50"] <= 100.0, f"W3-1 luma_p50 out of 0-100 range: {rep_data['ref']['luma_p50']}")
+        assert_true(0.0 <= rep_data["our"]["luma_p50"] <= 100.0, f"W3-1 luma_p50 out of 0-100 range: {rep_data['our']['luma_p50']}")
 
         # Portrait 3:4 (XHS) with CJK labels + safe-zone overlay
         ref_34 = tmp / "ref_34.png"
@@ -207,13 +218,13 @@ def check_compositor_and_regressions() -> None:
         out_34 = tmp / "pair_34.png"
         make_solid_png(ref_34, 1080, 1440, (240, 232, 220))
         make_solid_png(our_34, 1080, 1440, (244, 240, 232))
-        for zone in ("xhs", "youtube", "story", "print-bleed"):
+        for zone in ("xhs", "xhs-inner", "youtube", "story", "reels", "print-bleed"):
             z_out = tmp / f"pair_{zone}.png"
             res = run_cli([
-                "--preset", "portrait-3x4" if zone == "xhs" else "desktop",
+                "--preset", "portrait-3x4" if zone.startswith("xhs") else ("story" if zone == "reels" else "desktop"),
                 "--safe-zone", zone,
-                "--ref", str(ref_34 if zone == "xhs" else ref_desk),
-                "--our-png", str(our_34 if zone == "xhs" else our_desk),
+                "--ref", str(ref_34 if zone.startswith("xhs") else ref_desk),
+                "--our-png", str(our_34 if zone.startswith("xhs") else our_desk),
                 "--ref-label", "对标 | 小红书 3:4 封面",
                 "--our-label", "适配 | 方案 A",
                 "--out", str(z_out),
@@ -269,6 +280,139 @@ def check_compositor_and_regressions() -> None:
         with Image.open(rb5_out) as im:
             assert_true(im.width == 1768, f"Expected 5-up 3-col ref-board width 1768, got {im.width}")
 
+        # R6-H6: --ref-board MUST emit Low-resolution upscale warning on tiny 240px ref
+        res = run_cli([
+            "--ref-board",
+            "--inputs", str(tiny_ref), str(ref_desk), str(our_desk),
+            "--out", str(tmp / "rb_lowres.png"),
+        ])
+        assert_true(res.returncode == 0 and "Low-resolution upscale" in res.stderr,
+                    f"R6-H6 missed --ref-board low-res warning: {res.stderr}")
+
+        # R6-H5: --series-strip works with --our-inputs ONLY (3-Layer Remix) + --safe-zone xhs
+        series_our_only = tmp / "series_our_only.png"
+        res = run_cli([
+            "--series-strip",
+            "--our-inputs", str(our_34), str(our_34), str(our_34),
+            "--safe-zone", "xhs",
+            "--our-label", "OUR | 3-Frame Remix Anchor Strip",
+            "--out", str(series_our_only),
+        ])
+        assert_true(res.returncode == 0 and series_our_only.is_file(), f"R6-H5 OUR-only --series-strip failed: {res.stderr}")
+
+        # R5-6.3: --vertical-stitch --strict-aspect MUST reject mixed 970px + 1464px widths
+        std_ap = tmp / "std_970.png"
+        make_solid_png(std_ap, 970, 600, (40, 40, 40))
+        res = run_cli([
+            "--vertical-stitch",
+            "--strict-aspect",
+            "--inputs", str(ref_ap), str(std_ap),
+            "--out", str(tmp / "mixed_stitch_fail.png"),
+        ])
+        assert_true(res.returncode != 0 and "Mixed module widths" in res.stderr,
+                    f"R5-6.3 mixed A+ stitch failed to abort: {res.stderr}")
+
+        # R5-6.4 & R9-H4: Amazon Main Image audit
+        # (fails non-white, soft-shadow/dust inflation, unflattened RGBA alpha; passes #FFFFFF + pale-yellow 90% SKU)
+        bad_amz = tmp / "bad_amz.png"
+        make_solid_png(bad_amz, 1080, 1080, (240, 240, 240))
+        good_amz = tmp / "good_amz.png"
+        amz_im = Image.new("RGB", (1080, 1080), (255, 255, 255))
+        for x in range(54, 1026):
+            for y in range(54, 1026):
+                amz_im.putpixel((x, y), (30, 34, 38))
+        amz_im.save(good_amz)
+        res_bad_amz = run_cli([
+            "--preset", "amazon-main", "--strict-aspect",
+            "--ref", str(good_amz), "--our-png", str(bad_amz), "--out", str(tmp / "amz_fail.png"),
+        ])
+        assert_true(res_bad_amz.returncode != 0 and "not pure #FFFFFF" in res_bad_amz.stderr,
+                    f"R5-6.4 Amazon Main border check failed: {res_bad_amz.stderr}")
+        amz_rep = tmp / "amz_ok.json"
+        res_ok_amz = run_cli([
+            "--preset", "amazon-main", "--strict-aspect",
+            "--ref", str(good_amz), "--our-png", str(good_amz),
+            "--json-report", str(amz_rep), "--out", str(tmp / "amz_ok.png"),
+        ])
+        assert_true(res_ok_amz.returncode == 0, f"R5-6.4 valid Amazon Main failed: {res_ok_amz.stderr}")
+        amz_data = json.loads(amz_rep.read_text(encoding="utf-8"))
+        assert_true(amz_data["amazon_main_audit"]["pure_white_border"] is True, f"Unexpected amz audit: {amz_data}")
+        assert_true(amz_data["amazon_main_audit"]["subject_fill_ratio"] >= 0.85, f"Unexpected amz fill: {amz_data}")
+
+        # R9-H4a: Pale cream/yellow rgb(255,255,200) 90%-fill SKU MUST pass (not erased by grayscale!)
+        pale_amz = tmp / "pale_yellow_amz.png"
+        pale_im = Image.new("RGB", (1080, 1080), (255, 255, 255))
+        pale_im.paste(Image.new("RGB", (972, 972), (255, 255, 200)), (54, 54))
+        pale_im.save(pale_amz)
+        pale_rep = tmp / "pale_amz.json"
+        res_pale = run_cli([
+            "--preset", "amazon-main", "--strict-aspect",
+            "--ref", str(good_amz), "--our-png", str(pale_amz),
+            "--json-report", str(pale_rep), "--out", str(tmp / "amz_pale_ok.png"),
+        ])
+        assert_true(res_pale.returncode == 0, f"R9-H4a pale yellow SKU falsely failed: {res_pale.stderr}")
+        assert_true(json.loads(pale_rep.read_text(encoding="utf-8"))["amazon_main_audit"]["subject_fill_ratio"] >= 0.85,
+                    "R9-H4a pale yellow SKU fill ratio under-detected")
+
+        # R9-H4b: Small 40% SKU + faint rgb(244,244,244) shadow spanning 88% + 2 stray corner dust pixels MUST FAIL!
+        shadow_amz = tmp / "shadow_cheat_amz.png"
+        sh_im = Image.new("RGB", (1080, 1080), (255, 255, 255))
+        sh_im.paste(Image.new("RGB", (950, 950), (244, 244, 244)), (65, 65))
+        sh_im.paste(Image.new("RGB", (432, 432), (40, 40, 44)), (324, 324))
+        sh_im.putpixel((20, 20), (10, 10, 10))
+        sh_im.putpixel((1060, 1060), (10, 10, 10))
+        sh_im.save(shadow_amz)
+        res_sh = run_cli([
+            "--preset", "amazon-main", "--strict-aspect",
+            "--ref", str(good_amz), "--our-png", str(shadow_amz), "--out", str(tmp / "amz_shadow_fail.png"),
+        ])
+        assert_true(res_sh.returncode != 0 and "< 85%" in res_sh.stderr,
+                    f"R9-H4b soft shadow/dust cheated 85% fill check: {res_sh.stderr}")
+
+        # R9-H4c: Unflattened RGBA transparent PNG MUST FAIL amazon-main strict audit!
+        alpha_amz = tmp / "alpha_amz.png"
+        al_im = Image.new("RGBA", (1080, 1080), (255, 255, 255, 0))
+        al_im.paste(Image.new("RGBA", (972, 972), (30, 34, 38, 255)), (54, 54))
+        al_im.save(alpha_amz)
+        res_al = run_cli([
+            "--preset", "amazon-main", "--strict-aspect",
+            "--ref", str(good_amz), "--our-png", str(alpha_amz), "--out", str(tmp / "amz_alpha_fail.png"),
+        ])
+        assert_true(res_al.returncode != 0 and "unflattened alpha" in res_al.stderr,
+                    f"R9-H4c unflattened RGBA passed amazon-main: {res_al.stderr}")
+
+        # R9-M1: Ultra-wide (2000x100) and tall (400x2400) --diagnostic stay proportional and height-bounded
+        uw_png = tmp / "ultrawide.png"
+        tall_png = tmp / "tall_scroll.png"
+        make_solid_png(uw_png, 2000, 100, (32, 36, 42))
+        make_solid_png(tall_png, 400, 2400, (42, 46, 52))
+        uw_diag = tmp / "uw_diag.png"
+        tall_diag = tmp / "tall_diag.png"
+        res_uw = run_cli([
+            "--ref", str(uw_png), "--our-png", str(uw_png), "--fit", "cover",
+            "--diagnostic", str(uw_diag), "--out", str(tmp / "uw_pair.png"),
+        ])
+        assert_true(res_uw.returncode == 0 and uw_diag.is_file(), f"R9-M1 ultrawide --diagnostic/--fit cover failed: {res_uw.stderr}")
+        with Image.open(uw_diag) as im:
+            assert_true(im.height <= 600, f"R9-M1 ultrawide diagnostic height bloated: {im.size}")
+        res_tall = run_cli([
+            "--ref", str(tall_png), "--our-png", str(tall_png),
+            "--diagnostic", str(tall_diag), "--out", str(tmp / "tall_pair.png"),
+        ])
+        assert_true(res_tall.returncode == 0 and tall_diag.is_file(), f"R9-M1 tall diagnostic failed: {res_tall.stderr}")
+        with Image.open(tall_diag) as im:
+            assert_true(im.height <= 1750, f"R9-M1 tall scroll diagnostic height bloated: {im.size}")
+
+        # R5-X3: Native resolution shortfall check (794x1123 96-DPI A4 inside a4-print-300dpi 2480x3508)
+        low_a4 = tmp / "low_a4.png"
+        make_solid_png(low_a4, 794, 1123, (230, 230, 230))
+        res_a4 = run_cli([
+            "--preset", "a4-print-300dpi",
+            "--ref", str(low_a4), "--our-png", str(low_a4), "--out", str(tmp / "a4_low.png"),
+        ])
+        assert_true(res_a4.returncode == 0 and "Native resolution shortfall" in res_a4.stderr,
+                    f"R5-X3 missed native resolution shortfall warning: {res_a4.stderr}")
+
         # --series-strip and --vertical-stitch and auto-grid --contact-sheet
         series_out = tmp / "series.png"
         res = run_cli([
@@ -302,6 +446,36 @@ def check_compositor_and_regressions() -> None:
         with Image.open(sheet_out) as im:
             # 5 boards at 1600w single-col would exceed 2400h -> auto-grid switches to 2 cols (960*2 + 72 = 1992)
             assert_true(im.width == 1992, f"Expected 2-col auto-grid width 1992, got {im.width}")
+
+        # R1 regressions: 16-bit PNG mid-gray brightness, multiline/emoji label, corrupt image & invalid CLI clean exit
+        i16_png = tmp / "mid_i16.png"
+        Image.new("I;16", (400, 300), 32768).save(i16_png)
+        i16_rgb = csb.open_image_rgb(str(i16_png), (230, 230, 232))
+        mid_px = i16_rgb.getpixel((200, 150))
+        assert_true(120 <= mid_px[0] <= 136, f"R1 16-bit PNG whited-out regression: got {mid_px}")
+
+        res = run_cli([
+            "--ref", str(ref_desk),
+            "--our-png", str(our_desk),
+            "--ref-label", "Line1\nLine2\tTab",
+            "--our-label", "🔥" * 40,
+            "--out", str(tmp / "multiline_ok.png"),
+        ])
+        assert_true(res.returncode == 0, f"R1 multiline/emoji label crash: {res.stderr}")
+
+        corrupt = tmp / "corrupt.png"
+        corrupt.write_bytes(b"NOT_A_VALID_PNG")
+        for bad_args in (
+            ["--ref", str(corrupt), "--our-png", str(our_desk), "--out", str(tmp / "c1.png")],
+            ["--ref", str(ref_desk), "--our-png", str(our_desk), "--max-panel-width", "-10", "--out", str(tmp / "c2.png")],
+            ["--ref", str(ref_desk), "--our-png", str(our_desk), "--matte", "badhex", "--out", str(tmp / "c3.png")],
+            ["--contact-sheet", "--inputs", str(ref_desk), "--cols", "abc", "--out", str(tmp / "c4.png")],
+            ["--ref", str(ref_desk), "--our-png", str(our_desk), "--dpr", "0", "--out", str(tmp / "c5.png")],
+            ["--ref", str(ref_desk), "--our-png", str(our_desk), "--wait-ms", "0", "--out", str(tmp / "c6.png")],
+        ):
+            r_bad = run_cli(bad_args)
+            assert_true(r_bad.returncode != 0, f"Expected non-zero for invalid CLI: {bad_args}")
+            assert_true("Traceback" not in r_bad.stderr, f"Unhandled traceback for {bad_args}: {r_bad.stderr}")
 
         # B3 & B4 regressions: Real headless Chrome HTML audit (clean pass + broken img/font/overflow fail + '#' path)
         chrome_bin = csb.find_chrome_bin()
@@ -349,7 +523,153 @@ def check_compositor_and_regressions() -> None:
             assert_true("Broken <img>" in res.stderr, f"B3 missed broken img: {res.stderr}")
             assert_true("NonExistentBrandFont123" in res.stderr, f"B3 missed missing font: {res.stderr}")
             assert_true("Vertical overflow" in res.stderr, f"B3 missed vertical overflow: {res.stderr}")
-            print(f"[PASS] Headless Chrome clean render, --save-our-png, '#' path, and B3 negative audit verified ({chrome_bin})")
+
+            # R2 regressions: ../relative parent asset + file:/// abs asset MUST SUCCEED;
+            # missing CSS background-image 404, missing <link> CSS 404, and <div> missing font MUST FAIL!
+            work_html = tmp / "work" / "html"
+            work_assets = tmp / "work" / "assets"
+            work_html.mkdir(parents=True)
+            work_assets.mkdir(parents=True)
+            pic = work_assets / "sku.png"
+            make_solid_png(pic, 120, 120, (220, 60, 60))
+            rel_html = work_html / "rel_and_file.html"
+            rel_html.write_text(
+                f"<!doctype html><html><BODY style='margin:0;width:1080px;height:1080px;background:#111;'>"
+                f"<img src='../assets/sku.png'><img src='file://{pic.as_posix()}'></BODY></html>",
+                encoding="utf-8",
+            )
+            res = run_cli([
+                "--preset", "square",
+                "--ref", str(ref_sq),
+                "--html", str(rel_html),
+                "--out", str(tmp / "rel_ok.png"),
+            ])
+            assert_true(res.returncode == 0, f"R2 ../relative or file:/// asset failed: {res.stderr}")
+
+            bg404_html = tmp / "bg404.html"
+            bg404_html.write_text(
+                "<!doctype html><html><head><link rel='stylesheet' href='missing_theme.css'></head>"
+                "<body style='margin:0;width:1080px;height:1080px;background:url(missing_bg.png);'>"
+                "<div style=\"font-family:'GhostDivFont999',serif;\">Hero</div></body></html>",
+                encoding="utf-8",
+            )
+            res = run_cli([
+                "--preset", "square",
+                "--ref", str(ref_sq),
+                "--html", str(bg404_html),
+                "--out", str(tmp / "bg404_fail.png"),
+            ])
+            assert_true(res.returncode != 0, "R2 regression: CSS 404 + div missing font exited 0!")
+            assert_true("HTTP 404" in res.stderr and "missing_theme.css" in res.stderr, f"R2 missed CSS 404: {res.stderr}")
+            assert_true("GhostDivFont999" in res.stderr, f"R2 missed <div> font check: {res.stderr}")
+
+            # R5-X2 regression: Bilingual stack ("Helvetica", "GhostCJKFont999", sans-serif) MUST catch missing secondary CJK font!
+            cjk_stack_html = tmp / "cjk_stack.html"
+            cjk_stack_html.write_text(
+                "<!doctype html><html><body style='margin:0;width:1080px;height:1080px;'>"
+                "<p style=\"font-family:Helvetica, 'GhostCJKFont999', sans-serif;\">中文视觉排版测试</p></body></html>",
+                encoding="utf-8",
+            )
+            res = run_cli([
+                "--preset", "square",
+                "--ref", str(ref_sq),
+                "--html", str(cjk_stack_html),
+                "--out", str(tmp / "cjk_fail.png"),
+            ])
+            assert_true(res.returncode != 0 and "GhostCJKFont999" in res.stderr,
+                        f"R5-X2 missed secondary CJK font in bilingual stack: {res.stderr}")
+
+            # R9-H1 + R9-M2: Cross-OS CSS fallback chains PASS via --render-only (without requiring --ref!)
+            cross_os_html = tmp / "cross_os_fonts.html"
+            cjk_line = (
+                "<p style=\"font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;\">中文排版回退测试</p>"
+                if sys.platform == "darwin"
+                else ""
+            )
+            cross_os_html.write_text(
+                "<!doctype html><html><body style='margin:0;width:1080px;height:1440px;background:#faf8f4;overflow:hidden;'>"
+                "<h1 style=\"margin:0;font-family:'SF Pro Display',-apple-system,sans-serif;\">Apple Stack</h1>"
+                "<p style=\"margin:0;font-family:'GhostFallback1','PingFang SC','Avenir Next','DejaVu Sans','Liberation Sans',sans-serif;\">Cross-OS Stack</p>"
+                f"{cjk_line}</body></html>",
+                encoding="utf-8",
+            )
+            ro_out = tmp / "render_only_3x4.png"
+            ro_rep = tmp / "render_only_3x4.json"
+            res = run_cli([
+                "--render-only", "--preset", "portrait-3x4",
+                "--html", str(cross_os_html), "--json-report", str(ro_rep), "--out", str(ro_out),
+            ])
+            assert_true(res.returncode == 0 and ro_out.is_file(), f"R9-H1/M2 cross-OS stack or --render-only failed: {res.stderr}")
+            with Image.open(ro_out) as ro_im:
+                assert_true(ro_im.size == (1080, 1440), f"R9-M2 --render-only wrong size: {ro_im.size}")
+
+            # R9-H3a: <base href>, early </body> in comment/script, and non-UTF8 bytes still deliver audit telemetry cleanly
+            proj_dir = tmp / "confined_proj"
+            (proj_dir / "etc").mkdir(parents=True)
+            make_solid_png(proj_dir / "etc" / "hosts", 64, 64, (20, 180, 90))
+            tricky_html = proj_dir / "tricky_base_body.html"
+            tricky_bytes = (
+                b"<!doctype html><html><head><base href='https://example.com/'></head>"
+                b"<body style='margin:0;width:400px;height:400px;background:#111;'>"
+                b"<!-- </body> --><script>var trap = '</body>';</script>"
+                b"\xff\xfe</body></html>"
+            )
+            tricky_html.write_bytes(tricky_bytes)
+            res = run_cli([
+                "--render-only", "--width", "400", "--height", "400",
+                "--html", str(tricky_html), "--out", str(tmp / "tricky_ok.png"),
+            ])
+            assert_true(res.returncode == 0, f"R9-H3a <base>/comment </body>/non-UTF8 failed: {res.stderr}")
+
+            # R9-H3b: Project-relative root path /etc/hosts serves project PNG (NOT host OS /etc/hosts)
+            proj_hosts_html = proj_dir / "proj_hosts.html"
+            proj_hosts_html.write_text(
+                "<!doctype html><html><body style='margin:0;width:400px;height:400px;background:#111;'>"
+                "<img src='/etc/hosts'></body></html>",
+                encoding="utf-8",
+            )
+            res = run_cli([
+                "--render-only", "--width", "400", "--height", "400",
+                "--html", str(proj_hosts_html), "--out", str(tmp / "proj_hosts_ok.png"),
+            ])
+            assert_true(res.returncode == 0, f"R9-H3b project-relative /etc/hosts shadowed by host OS: {res.stderr}")
+
+            # R9-H3 negative confinement: requesting host /etc/passwd MUST return HTTP 404 (never serve OS file!)
+            escape_html = proj_dir / "escape_host.html"
+            escape_html.write_text(
+                "<!doctype html><html><body style='margin:0;width:400px;height:400px;'>"
+                "<link rel='stylesheet' href='/etc/passwd'></body></html>",
+                encoding="utf-8",
+            )
+            res = run_cli([
+                "--render-only", "--width", "400", "--height", "400",
+                "--html", str(escape_html), "--out", str(tmp / "escape_fail.png"),
+            ])
+            assert_true(res.returncode != 0 and "/etc/passwd" in res.stderr,
+                        f"R9-H3 host filesystem confinement failed: {res.stderr}")
+
+            # --allow-scroll and --allow-html-issues escape hatches
+            scroll_html = tmp / "scroll_ok.html"
+            scroll_html.write_text(
+                "<!doctype html><html><body style='margin:0;width:1080px;height:1600px;background:#222;'></body></html>",
+                encoding="utf-8",
+            )
+            res_sc = run_cli([
+                "--render-only", "--preset", "square", "--allow-scroll",
+                "--html", str(scroll_html), "--out", str(tmp / "scroll_ok.png"),
+            ])
+            assert_true(res_sc.returncode == 0, f"--allow-scroll failed: {res_sc.stderr}")
+
+            allow_rep = tmp / "allow_issues.json"
+            res_ai = run_cli([
+                "--render-only", "--preset", "square", "--allow-html-issues",
+                "--html", str(bad_html), "--json-report", str(allow_rep), "--out", str(tmp / "allow_issues.png"),
+            ])
+            assert_true(res_ai.returncode == 0, f"--allow-html-issues failed: {res_ai.stderr}")
+            assert_true(len(json.loads(allow_rep.read_text(encoding="utf-8"))["html_audit"]["issues"]) >= 3,
+                        "--allow-html-issues must still record issues in json report")
+
+            print(f"[PASS] Headless Chrome clean render, --render-only, --save-our-png, '#' path, ../assets, file:///, and B3/R2/X2/R9 audits verified ({chrome_bin})")
         else:
             print("[SKIP] Headless Chrome/Chromium not installed on this runner")
 

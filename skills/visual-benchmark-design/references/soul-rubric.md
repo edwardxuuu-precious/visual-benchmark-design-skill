@@ -9,7 +9,7 @@ Decompose every benchmark into **three remixable layers** (so you can borrow Ske
 - **Layer 1 — Skeleton & Information Architecture:** Axes 3, 4, 6, 7 (grid rails, whitespace `%`, subject footprint `%`, copy/chrome budget, context & series resilience).
 - **Layer 2 — Lighting, Backdrop & Material Physics:** Axes 1 and 5 (luminance polarity, neutral temperature, studio light direction, shadow grounding, depth grammar).
 - **Layer 3 — Typography & Brand Voice:** Axes 1 (accent ratio) and 2 (typeface pairing, `H1:Body` scale jump, tracking/leading, CJK harmony).
-- **Plus Mandatory Transcendence ("Beat-It") Critique:** Name 1 real flaw or outdated compromise in the benchmark(s) and specify the exact upgrade our version introduces.
+- **Plus Mandatory Transcendence ("Beat-It") Critique:** Name 1 real flaw or outdated compromise in the benchmark(s) and specify the exact upgrade our version introduces. **Precedence rule vs. restraint:** default to *upgrading or replacing* existing elements (clarity, contrast, proof visual, data-ink ratio) within the `+1` text-node / `±10pp` whitespace budget; if Stage 1 persuasion proof genuinely requires an extra structured rail (such as 1 compact spec strip), budget it explicitly into Layer 1 Skeleton during Stage 3 rather than bolting clutter on in Stage 4.
 
 Record measurable facts across the seven axes:
 
@@ -52,25 +52,26 @@ Record measurable facts across the seven axes:
 
 ## Domain-triggered craft modules (apply only the row matching Stage 1)
 
-- **Web / App UI:** Check host-repo token compatibility, sticky header clearance, keyboard/focus ring clarity, `390px` horizontal overflow (`scrollWidth <= innerWidth`), and interactive state contrast.
-- **Social / Thumbnail:** Check `--diagnostic` `180px` dark & `240px` light thumbnails, `--safe-zone` occlusion clearance, and zero headline duplication with the post/video title.
-- **E-Commerce / Product Photo:** Check ground-truth SKU geometry lock (buttons, seams, ports, logos), contact shadow realism, and Amazon `#FFFFFF` / `>=85%` fill rules for main slots.
-- **Data-Viz / Pitch Slides:** Enforce zero-baseline bars, direct end-of-bar labels over external legends, grey-plus-one-accent storytelling, max 3 semantic series colors, and native editable `.pptx` objects.
-- **Print / Packaging:** Enforce `300 DPI`, `3mm` bleed, `5mm` safe zone, `100% K` small body text (`>=6pt`), `>=8pt` reversed text, and 3D crease/fold orientation.
+- **Web Marketing / Landing UI:** Check host-repo token compatibility, sticky header clearance, keyboard/focus ring clarity, `900px` tablet & `390px` mobile reflow (`scrollWidth <= innerWidth`), and interactive state contrast.
+- **Dense App / B2B Data Dashboard UI:** Exempt from marketing-hero `4.5x` type-scale jumps and `+1` individual cell text-node caps! Enforce `H1:Body` `1.5x–2.2x` + `KPI:Body` `2.0x–3.0x` `tabular-nums`; count **layout regions, card density, and table column count** rather than individual table cells; separate low-saturation semantic status tints (`green/amber/red`) from decorative brand accent `<5%`; mark Gate 3 as `N/A` for photography when `0` product photos exist (audit realistic domain data & crisp `viewBox` icons instead). Use `--allow-scroll` for tall dashboards and inspect `--diagnostic` grayscale/squint rows for regional clustering only (not `180px` table-cell legibility).
+- **Social / Thumbnail / Motion Cover:** Check `--diagnostic` `180px` dark & light pairs, `--safe-zone` occlusion clearance (`youtube`, `xhs`, `xhs-inner`, `story`, `reels`), and zero headline duplication with the post/video title.
+- **E-Commerce / Product Photo / Amazon A+:** Check ground-truth SKU geometry lock (buttons, seams, ports, logos), contact shadow realism, Amazon `#FFFFFF` border + `>=85%` fill on main slots, and Amazon A+ copy compliance (no `$price`, `% off`, CTAs like `Buy Now`, review stars, or unverified warranty claims; `ALT text <= 100 chars`).
+- **Data-Viz / Pitch Slides:** Enforce zero-baseline bars, direct end-of-bar labels over external legends, grey-plus-one-accent storytelling, max 3 semantic series colors, and native editable `.pptx` objects (charts/shapes/connectors).
+- **Print / Packaging:** Enforce `300 DPI`, `3mm` bleed, `5mm` panel-crease safe zone, `100% K` small body text (`>=6pt`), `>=8pt` reversed text, `100% K` barcode (`>=80%` UPC/EAN scale + quiet zone), Prop65 (`>=6pt` + warning triangle), and 3D crease/fold orientation.
 
 ## Part 2. Stage 4 seven-gate QA audit and bounded critic loop
 
-Run deterministic `compose_side_by_side.py` checks first (broken images, missing fonts, overflow, aspect delta, low-res upscale), then inspect every rendered PNG via `read_file` against all 7 gates:
+Run deterministic `compose_side_by_side.py` checks first (broken images, missing fonts, HTTP 404s, overflow, aspect delta, low-res upscale, Amazon Main border/fill), then inspect every rendered PNG via `read_file` against all 7 gates:
 
 1. **Craft parity & Beat-It gate:** Does our candidate match the chosen layer references' clarity, focal weight, restraint, and typography tension (check `--diagnostic` squint blur and grayscale rows) *and* visibly deliver the declared Stage 3 Beat-It upgrade?
-2. **2-second Brand Blindfold Test (Originality Firewall):** Mask logos and brand names on both sides. If a hurried viewer would confuse them as the same brand or product line (especially when Left is a category competitor), **FAIL** and enforce `>=3` orthogonal differentiators from [originality-firewall.md](./originality-firewall.md).
-3. **SKU and asset authenticity gate:** Verify 100% product geometry, accurate proportions, crisp wordmarks, matched lighting polarity, and zero sticker halos or hallucinated hardware details.
-4. **Typography and font truth gate:** Confirm declared licensed fonts actually painted (zero silent serif/Times fallback, zero faux-bold muddiness, zero CJK trailing orphans, zero clipped lines).
-5. **Color and restraint gate:** Confirm accent color does not flood the canvas (`<=1.5x` benchmark accent ratio), text nodes stay within `+1` of benchmark budget, and negative space holds.
-6. **Real-scale and safe-zone gate:** Confirm `--safe-zone` overlays cover zero critical copy/faces/CTAs, and `--diagnostic` `180px`/`240px` thumbnails read unmistakably in half a second.
-7. **Compliance and facts gate:** Verify every number, claim, certification, and regulatory notice against the project's facts base and red lines.
+2. **2-second Brand Blindfold Test (Originality Firewall):** Mask logos and brand names on both sides. For a **direct category competitor** (or recognizable signature trade dress), if a hurried viewer would confuse them as the same brand/product line, **FAIL** and enforce `>=3` orthogonal differentiators from [originality-firewall.md](./originality-firewall.md). When `REF` is a **cross-category non-competitor or generic layout archetype**, verify unmistakable brand ownership and product authenticity without falsely rejecting valid structural craft parity.
+3. **SKU and asset authenticity gate:** Verify 100% product geometry, accurate proportions, crisp wordmarks, matched lighting polarity, and zero sticker halos or hallucinated hardware details *(for zero-photo software dashboards, audit realistic non-Lorem data and uniform SVG icon geometry instead)*.
+4. **Typography and font truth gate:** Confirm declared licensed fonts actually painted across Latin and CJK stacks using `--json-report` / diagnostic footer + pixels (zero silent serif/Times/OS-CJK fallback, zero faux-bold muddiness, zero CJK trailing orphans, zero clipped lines).
+5. **Color and restraint gate:** Confirm decorative accent color does not flood the canvas (`<=1.5x` benchmark accent ratio), region/text budget holds within Stage 3 Layer-1 allowance, and negative space holds.
+6. **Real-scale and safe-zone gate:** Confirm `--safe-zone` overlays cover zero critical copy/faces/CTAs. For **feed covers, thumbnails, ads, OG cards, and email headers**, confirm `--diagnostic` `180px` dark & light thumbnails read unmistakably in half a second. For **desktop web heroes (`1440×900`)**, use `180px` only for H1 + hero silhouette recognition (verify secondary `12–13px` spec rails at `1440px`/`900px`/`390px`, not `180px`); exempt dense dashboards from `180px` cell legibility.
+7. **Compliance and facts gate:** Verify every number, claim, certification, and regulatory/marketplace notice against the project's facts base and red lines.
 
-### Bounded isolated critic loop (`explore` mode with `>= 3` candidates)
-- To eliminate same-context confirmation bias and keep main-thread image tokens lean, spawn an **isolated fresh Visual Critic subagent** receiving only `(ref_png, our_png, pair_board_png, diagnostic_png_if_any, ground_truth_sku_png, this rubric + calibration-examples.md)` with zero authoring history.
+### Bounded isolated critic loop (Stage 4 — all surviving candidates)
+- To eliminate same-context confirmation bias and keep main-thread image tokens lean, spawn an **isolated fresh Visual Critic subagent** on Stage 4 surviving candidates (`1–2` in `explore`, `2` in `mimic`; optional skip only for a trivial single-draft text-free run with 0 script warnings) receiving the complete read packet: `(pair_board_png, diagnostic_png_if_any, ground_truth_sku_png_if_physical, json_report_if_any, Stage 1 compliance/facts summary & Stage 3 Beat-It target, soul-rubric.md, calibration-examples.md, originality-firewall.md)` with zero authoring history.
 - The critic outputs terse gate verdicts (`PASS` / `FAIL` + exact defect coordinates/causes).
 - Cap patch iterations at **`<= 2` rounds per candidate**. If a subtle defect remains after round 2, stop looping and surface the exact residual trade-off honestly to the user at Stage 4.

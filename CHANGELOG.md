@@ -2,6 +2,24 @@
 
 All notable changes to `visual-benchmark-design` are documented in this file.
 
+## [2.1.0] - 2026-12-03
+
+### Hardened via 10-Round Adversarial Training & Multi-Model Red-Team Audit
+- **Router, Autonomy & Firewall Hardening (`SKILL.md`, `originality-firewall.md`, `sourcing-playbook.md`, `evals/trigger_cases.json`):**
+  - Added explicit autonomous/no-pause exception (`/goal`, single-draft) writing only to isolated staging paths via the isolated Visual Critic, eliminating deadlocks on Stage 2.5 / Stage 4 pauses.
+  - Closed the `"locked template"` competitor-clone bypass, added an explicit competitor-clone refusal protocol, and unified the global `max 1` direct competitor cap across both `mimic` and `explore` modes (`0` for packaging/identity).
+  - Sharpened scope exclusions (finalized pixel-exact Figma handoffs, internal admin CRUD UI, internal analytical plots, CLI/ASCII banners, standalone micro-icon packs) and expanded `evals/trigger_cases.json` to 21 golden & adversarial edge cases.
+  - Prevented digital social/WeChat posters from being routed to `a4-print-300dpi` CMYK and resolved Beat-It vs. `+1` text-node budget conflicts.
+- **Multi-Surface & Native Delivery Contracts (`surfaces.md`, `asset-compositing.md`, `soul-rubric.md`, `calibration-examples.md`):**
+  - Added `tablet` (`900×900`), `og-card` (`1200×630`), `email-header` (`600×300 @2x`), `aplus-std` (`970×600`), plus `--safe-zone reels` (TikTok/Reels right action column + `3:4` crop) and `--safe-zone xhs-inner`.
+  - Fixed LibreOffice `.pptx` multi-slide export (`soffice --convert-to pdf && pdftoppm -png`), upgraded 3-frame strips to Representative Archetype Anchor Strips, and added sparse-SKU (1-photo), Remotion keyframes, dense SaaS (`--allow-scroll`), and pre-press vector/CMYK caveats.
+  - Upgraded the isolated Visual Critic read packet (`originality-firewall.md`, `json_report`, verified facts) and clarified Gate 2 (competitor vs. cross-category archetype) & Gate 6 (desktop web hero `180px` secondary-copy exemption).
+- **Compositor, Security & Audit Engine (`compose_side_by_side.py`, `install.sh`, `verify_all.py`):**
+  - Hardened the ephemeral loopback HTTP server with per-run random URL tokens, project-root-first resolution & host filesystem confinement, absolute audit URLs (immune to `<base href>`), last-`</body>` injection, UTF-8 fallback, and Windows path/Chrome support.
+  - Upgraded Chrome font auditing to script-aware CSS fallback stacks (stopping false positives on `'Noto Sans SC','PingFang SC','Microsoft YaHei'` and `'SF Pro Display'` while still catching missing CJK/Latin stacks), caught CSS/background-image HTTP 404s, enforced `--wait-ms >= 200` + timeout error handling, and added `--render-only` standalone audited HTML->PNG mode.
+  - Fixed `I;16` 16-bit PNG scaling, CMYK ICC conversion, multiline/emoji labels, `luma_p50` 0–100 normalization, portrait/ultra-wide/tall `--diagnostic` strip proportions, OUR-only `--series-strip` + `--safe-zone`, `--ref-board` low-res warnings, `--vertical-stitch --strict-aspect` mixed-width rejection, and RGB per-channel + median-filtered `amazon-main` `#FFFFFF` / `>=85%` fill / unflattened-alpha auditing.
+  - Fixed `install.sh --uninstall --migrate-legacy` and symlinked plugin target unlinking; expanded `verify_all.py` with permanent regression tests for every bug uncovered across all 10 rounds.
+
 ## [2.0.0] - 2026-12-03
 
 ### Changed (Conceptual Framework Overhaul)

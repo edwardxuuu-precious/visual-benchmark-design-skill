@@ -3,13 +3,13 @@
 [English](./README.md) | 简体中文
 
 [![CI](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-2.0.0-blue)
+![Version](https://img.shields.io/badge/version-2.1.0-blue)
 ![Python](https://img.shields.io/badge/python-%3E%3D3.9-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 一套面向**全品类高质感视觉对标、结构模仿与品牌再创作**的 Agent Skill，原生支持 **Google Antigravity**、**OpenAI Codex** 与 **Claude Code**，覆盖官网模块、落地页、Web/移动端 App UI、产品摄影、电商主图与亚马逊 A+、信息流广告、海报、小红书 3:4 轮播、YouTube 缩略图、可编辑 `.pptx` Pitch Deck、印刷包装与品牌视觉系统。
 
-## `v2.0` 核心思路框架
+## `v2.1` 核心思路框架
 
 1. **先定说服点，再看长相**：找图前先定死“谁在看、要打消什么顾虑、靠哪一件具象视觉证明物让人买单”，按说服机制而非板块名字找参考。
 2. **保底 3 张风格微异的优质参考**：单张参考容易看偏，连 `mimic` 模式你只丢 1–2 张图时，也会自动补齐到至少 3 张同任务、风格略有差异的标杆图，既看清规律又方便拆解混搭。
@@ -20,10 +20,10 @@
 
 ## 极简双模式 + 排除门禁
 
-- **排除门禁（不触发）**：单按钮改色、8px 错位修复、文案/日期微调、成图批量裁切转 WebP、内部 Mermaid 流程图，或在锁定模板内加同款项。
-- **模式 1 — 定向模仿（`mimic`）**：用户提供目标参考（1–2 张时默认补齐至 `>=3` 张同任务微异参考，除非明确锁死单模板），产出 2 套校准变体并在 Stage 4 审批。
+- **排除门禁（不触发）**：明确给出像素/色值/文案/日期的机械修改、成图批量裁切转 WebP、已定稿 Figma 像素级 1:1 还原、复用已有网格加同款卡片、内部后台 CRUD 表单、内部技术架构/分析图表、CLI ASCII 横幅或独立微图标包。
+- **模式 1 — 定向模仿（`mimic`）**：用户提供正向非竞品目标参考（1–2 张时自动按跨品类非竞品补齐至 `>=3` 张同任务微异参考），产出 2 套校准变体并在 Stage 4 审批。
 - **模式 2 — 对标探索（`explore`，默认）**：按跨品类配额采 3–5 张差异化标杆 -> **Stage 2.5 `--ref-board` 方向快筛**（3–5 砍到 1–2 个方向或三层混搭配方）-> 两步无损精做 + Chrome/Pillow 确定性硬检 + 隔离视觉评审（`<=2` 轮）-> Stage 4 对比板硬停拍板。
-- **多帧系列规则**：小红书轮播、Pitch Deck、多模块落地页与亚马逊 A+ 均先锁定 **3 帧系统锚点条**，再按主网格轨线无额外抓图地铺开剩余帧。
+- **多帧系列规则**：轮播、Pitch Deck 与多模块落地页先锁定**代表性版式锚点条**（覆盖封面/正文/主图表/尾页），Stage 5 剩余帧用 `--render-only` + `--series-strip` 全量硬检；亚马逊 A+ 纵栈用 `--vertical-stitch --strict-aspect` 逐条校验真实相邻接缝。
 
 ## 模块化文档结构（`SKILL.md <= 12.5 KB`）
 
@@ -73,6 +73,10 @@ python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
   --ref-label "对标 | 编辑风基准" \
   --our-label "我方 | 混搭方案 A（排版反超版）" \
   --out boards/pair_A.png
+
+# Stage 5：无对标单帧独立渲染与硬检（无需假传 --ref）
+python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
+  --render-only --preset portrait-3x4 --html slide_04.html --out renders/slide_04.png --json-report reports/slide_04.json
 ```
 
 ## 许可协议

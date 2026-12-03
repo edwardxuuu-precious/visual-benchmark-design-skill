@@ -2,6 +2,8 @@
 
 High-craft visual imitation learns **structural mechanics** from world-class design without erasing brand identity or triggering Trade Dress, Copyright, or marketplace IP liability.
 
+**Competitor-clone refusal protocol:** If a user explicitly asks to pixel-clone a competitor's or third party's landing page, packaging, or ad creative, **refuse direct cloning**, briefly state the trade-dress / IP takedown risk, and immediately redirect to cross-category structural synthesis (`>= 3` references, max 1 direct competitor for functional information architecture only, `0` for packaging/brand identity) plus full brand transmutation.
+
 ## 1. Token Transfer Contract (Declare in Stage 1)
 
 Resolve conflicts between existing brand guidelines and a benchmark's visual DNA upfront by choosing **one** transfer authority level:
@@ -21,10 +23,9 @@ Never copy raw competitor hex codes or pixel dimensions blindly, and never dump 
 ## 2. Cross-Category Reference Quota & 3-Layer Remix Advantage (Stage 2 Gate)
 
 - Require **at least 3 stylistically varied references** solving the same visual job so you extract reusable grammar rather than cloning one layout.
-- Prefer **3-Layer Decomposed Remix** (borrowing Skeleton, Lighting/Material, and Typography tension from *different* sources) in `explore` mode — multi-source structural recombination mathematically eliminates single-source trade-dress collision.
-- In `explore` mode, include **at most 1 direct category competitor** in a 3–5 benchmark set (**0 direct competitors** for packaging dielines or core brand identity).
-- At least **2 of 3** (or **3 of 5**) benchmarks must come from **unrelated industries** (industrial hardware, architecture/editorial magazines, luxury fragrance, fintech, consumer electronics, hospitality).
-- A direct competitor benchmark may inform **functional information architecture only** (spec order, buyer proof types), never palette, prop staging, or distinctive graphic containers.
+- **Applies to BOTH `mimic` and `explore` modes:** include **at most 1 direct category competitor** across the active benchmark set (**0 direct competitors** for packaging dielines or core brand identity). If a user brings `>= 2` direct competitors (or 1 packaging competitor), keep at most 1 for functional IA / Beat-It study only (0 for packaging) and top up the remaining `>= 2` visual anchors from **unrelated industries**.
+- Prefer **3-Layer Decomposed Remix** (borrowing Skeleton, Lighting/Material, and Typography tension from *different* non-competitor sources) — multi-source structural recombination mathematically eliminates single-source trade-dress collision.
+- Never use a direct category competitor as the Step 4A visual-skeleton source. A direct competitor benchmark may inform **functional information architecture only** (spec order, buyer proof types), never palette, prop staging, or distinctive graphic containers.
 
 ## 3. Transferable Mechanics vs. Protected Expression
 

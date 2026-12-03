@@ -121,7 +121,7 @@ uninstall_antigravity() {
     echo "  -> Not installed."
     return 0
   fi
-  if [[ -n "$dst_real" && "$dst_real" == "$SCRIPT_DIR" ]]; then
+  if [[ ! -L "$dst" && -n "$dst_real" && "$dst_real" == "$SCRIPT_DIR" ]]; then
     echo "  -> Target is the current repository checkout; remove it manually if intended."
     return 0
   fi
@@ -210,6 +210,9 @@ if [[ $UNINSTALL -eq 1 ]]; then
   fi
   if [[ $TARGET_CLAUDE -eq 1 ]]; then
     uninstall_skill_dir "Claude Code" "${CLAUDE_DIR}/skills"
+  fi
+  if [[ $MIGRATE_LEGACY -eq 1 ]]; then
+    migrate_legacy_paths
   fi
 else
   if [[ $TARGET_ANTIGRAVITY -eq 1 ]]; then

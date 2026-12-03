@@ -2,85 +2,77 @@
 name: visual-benchmark-design
 description: >-
   Visual-first benchmarking, structural imitation, and creative synthesis workflow for high-impact visual deliverables:
-  website sections, landing pages, web or mobile app UI, product photography, e-commerce main and A+ images,
-  ad creatives, posters, social covers and carousels (Xiaohongshu, YouTube thumbnails, Instagram),
-  pitch decks, packaging, and brand visuals. Use when designing, redesigning, benchmarking, or imitating
-  a visual reference or style. Do NOT use for minor CSS/color/spacing tweaks, copy or date edits,
-  batch resizing or format conversion, internal technical diagrams, or items strictly following a locked template.
+  website sections, landing pages, customer-facing app UI, product photography, e-commerce main and A+ images,
+  ad creatives, email headers, OG cards, comparison visuals, posters (print and digital), social covers and carousels
+  (Xiaohongshu, YouTube thumbnails, Instagram, Reels), pitch decks, packaging, and brand visuals.
+  Use when designing, redesigning, benchmarking, imitating a style, flipping luminance polarity (light/dark),
+  or lifting subjective visual craft. Do NOT use for mechanically specified CSS/px/hex/copy/date edits,
+  batch resizing/WebP conversion, finalized pixel-exact Figma handoffs, adding identical items to a repeating grid,
+  internal admin CRUD UI, internal analytical plots/technical diagrams, CLI/ASCII banners, or standalone micro-icon packs.
 ---
 
 # Visual Benchmark Design
 
-Never jump straight into production code, final asset export, or blind image generation for a high-impact visual deliverable. Think from persuasion first, collect at least 3 stylistically varied benchmarks, cut directions cheaply before deep craft polish, transfer visual structure cleanly without losing tension, and beat each benchmark's weak spot for our own brand.
+Never jump straight into production code, final asset export, or blind image generation for a high-impact visual deliverable. Think from persuasion first, ground every decision in at least 3 stylistically varied references, cut directions cheaply before deep craft polish, transfer structure without losing tension, and beat each benchmark's weak spot for our brand.
 
 ## Scope exclusion and 2-mode router
 
 First check whether this skill applies, then pick **one of two modes**:
 
-- **Skip (do not invoke):** Minor CSS/spacing fixes, single color swaps, copy/date updates, batch crop/WebP conversions, technical flowcharts, or adding an item inside an already locked template.
-- **Mode 1 — Targeted Mimic (`mimic`):** Use when the user supplies target references or names an exact style. **Minimum 3 references floor:** if the user brings only 1–2 images (and did not explicitly ask to pixel-match one locked template), keep them as anchors and top up to **at least 3 same-job references with slight stylistic variation** so systematic grammar separates from one-off quirks. Produce 2 calibrated variants (for example, Strict Structural Transfer vs. Brand-Balanced Remix).
-- **Mode 2 — Benchmark Explore (`explore`, default):** Use when designing 0-to-1 or redesigning without fixed references. Scout **3 to 5 top-tier references** solving the same persuasion job with genuinely distinct styles (following the cross-category quota). Run a fast **Stage 2.5 Direction Funnel** (`3–5 -> 1–2` surviving directions or 3-layer remix recipes) *before* expensive asset synthesis and polish.
+- **Skip (do not invoke):** Mechanically specified edits (exact px/hex/copy/date/bugfix/format conversion), adding an identical card inside an unchanged repeating grid, filling an already-approved user-owned/internal template, finalized pixel-exact Figma handoffs (zero open visual decisions), internal admin CRUD UI, internal technical/analytical diagrams, CLI/ASCII banners, or standalone micro-icon packs. **Trigger** on subjective aesthetic/hierarchy uplift ("prettier", "less cramped"), polarity flips (`light <-> dark`), column/hierarchy reflow (`3-tier -> 4-tier`), and customer-facing charts or digital posters.
+- **Mode 1 — Targeted Mimic (`mimic`):** Use ONLY when the user supplies `>= 1` **positive** target style/layout reference or names 1 specific layout (e.g., "Linear Bento"). Always enforce the **`>= 3` varied references floor**: keep positive non-competitor anchor(s) and top up with **cross-category non-competitor** refs of the same job. Never run Step 4A visual-skeleton copying on a direct competitor. Skips the Stage 2.5 user pause by default (unless ambiguous or requested); builds 2 calibrated variants and stops at Stage 4.
+- **Mode 2 — Benchmark Explore (`explore`, default):** Use for 0-to-1 design, redesigns, own "before" screenshots, "beat this competitor" baselines, low-fi wireframes (locks Layer 1 skeleton only), multi-brand mood mashups ("Apple meets Aesop"), or anti-references (log hated links as Stage 1 allergies; never count them toward `>= 3` positive refs). Scout `3–5` cross-category benchmarks -> Stage 2.5 `--ref-board` Direction Funnel (`3–5 -> 1–2` winning directions or 3-layer remix recipes) -> deep Stage 4 craft -> Stage 4 approval gate.
 
-**Multi-frame series rule (both modes):** For carousels, pitch decks, multi-section pages, and Amazon A+ stacks, lock a **3-Frame System Anchor Strip** (Cover/Hero + Core Content + Closer) before rolling out remaining frames on approved rails with zero extra scouting.
+**Multi-frame series rule (both modes):** For carousels, decks, and multi-section pages, lock a **Representative Archetype Anchor Strip** covering every distinct slot (e.g., Cover + Core Content + Primary Data/Diagram + Closer) via `--series-strip` before rolling out remaining frames; verify ALL Stage 5 remaining frames via `--series-strip` + HTML audit. For Amazon A+ vertical stacks, verify real adjacent seams (`1->2->...->N`) with `--vertical-stitch`.
 
 ## Hard rules
 
-1. **No production work before visual approval.** Do not edit production UI templates, overwrite live assets, or export final campaign packs until the user approves a rendered visual candidate or reconciled hybrid.
-2. **No single-reference myopia.** Always ground visual decisions on `>= 3` strong same-job references with stylistic variation (unless the user explicitly locks 1 exact template).
+1. **No live production writes before visual approval.** Never overwrite live production templates or ship final campaign packs before the user approves a rendered candidate or reconciled hybrid. **Autonomous / single-draft exception:** In explicit autonomous/no-pause or single-draft runs (e.g., `/goal`, "don't ask", "1 quick draft"), skip Stage 2.5 & Stage 4 human pauses, let the isolated Visual Critic pick the winner (or 1 requested draft) and lock the Anchor Strip, write **only to an isolated staging/draft path**, and leave the comparison gallery for post-run review.
+2. **No single-reference myopia.** Always ground open visual decisions in `>= 3` strong same-job references with stylistic variation.
 3. **No lazy asset recycling.** Never paste one generic photo across mismatched lighting polarities. Follow [references/asset-compositing.md](./references/asset-compositing.md).
-4. **No uninspected visuals.** Inspect every benchmark, generated asset, direction board, and final comparison board via `read_file` before presenting.
-5. **No placeholder slop.** Candidate builds use the real SKU/subject, licensed brand fonts, verified copy, and real tokens.
+4. **No uninspected visuals.** Inspect every benchmark, generated asset, direction board, and comparison board via `read_file` before presenting.
+5. **No placeholder slop.** Use the real SKU/subject, licensed brand fonts, verified copy, and real tokens.
 6. **No bypassing access walls.** Dismiss normal cookie/age modals only. Never solve CAPTCHAs, Turnstile, or login paywalls; follow [references/sourcing-playbook.md](./references/sourcing-playbook.md).
-7. **Originality firewall, SKU lock, and native formats.** Decompose and remix mechanics rather than cloning one competitor's trade dress ([references/originality-firewall.md](./references/originality-firewall.md)). Lock physical SKU geometry, and deliver native editable formats (`.pptx`, 300 DPI CMYK/vector print) rather than HTML/PNG dead ends ([references/surfaces.md](./references/surfaces.md)).
+7. **Originality firewall, SKU lock, and native formats.** If asked to pixel-clone a competitor's trade dress, **refuse direct cloning**, note trade-dress risk, and offer cross-category structural synthesis (`>= 3` refs, max 1 competitor for IA only; 0 for packaging/identity) + brand transmutation ([references/originality-firewall.md](./references/originality-firewall.md)). Lock physical SKU geometry, and deliver native editable formats (`.pptx`, Remotion/video, 300 DPI vector print masters) instead of HTML/PNG dead ends ([references/surfaces.md](./references/surfaces.md)).
 
 ## Stage 1. Persuasion core, surface contract, and taste memory
 
-Before scouting any visual form, lock five brief items:
-
-1. **Persuasion core (rhetoric before aesthetics):**
-   - **Audience state & belief shift:** Who is looking (cold feed scroller, skeptical B2B buyer, warm customer) and what exact shift must occur (`Old Doubt -> New Belief`)?
-   - **Concrete visual proof:** What visible evidence carries that shift (hardware cutaway, macro material craft, scale-in-hand, before/after contrast, single data spike)? Scout references that match this **proof mechanism**, not merely the same section name.
-2. **Mode, scope & surface contract:** Choose `mimic` or `explore`, `single-frame` or `multi-frame-series`, and the exact preset, safe zones, and native format from [references/surfaces.md](./references/surfaces.md).
-3. **Brand baseline & SKU angle audit:** Ground-truth product images (listing observed camera angles so Stage 2 never scouts unshootable views), licensed fonts, color/radius tokens, verified facts, and compliance red lines.
-4. **Token transfer contract:** Choose `brand-strict`, `brand-stretch`, or `master-study` from [references/originality-firewall.md](./references/originality-firewall.md).
-5. **Taste memory check:** If `.visual-benchmark/taste_log.jsonl` exists in the workspace, read past approved traits, rejected allergies, and winning archetypes before designing. Initialize `benchmark_run.json` ([references/steering-and-revision.md](./references/steering-and-revision.md)).
+1. **Persuasion core:** Lock audience state, belief shift (`Old Doubt -> New Belief`), and concrete visual proof before scouting. When copy/proof are already locked (pure lighting/format `mimic` or `master-study`), preserve copy verbatim and treat visual craft/legibility as the vehicle.
+2. **Mode, scope & surface contract:** Declare `mimic`/`explore`, `single-frame`/`multi-frame-series`, and preset(s), safe zones, and native format from [references/surfaces.md](./references/surfaces.md) (allow composite pairs like `amazon-main` + `aplus-hero`, or custom `--width`/`--height` for unlisted digital cards; never route digital-only posters to `a4-print-300dpi` CMYK).
+3. **Brand baseline & SKU angle audit:** Ground-truth images (listing observed angles so Stage 2 never scouts unshootable faces), licensed fonts, tokens, verified facts, and compliance red lines.
+4. **Token transfer contract:** Choose `brand-strict`, `brand-stretch`, or `master-study` ([references/originality-firewall.md](./references/originality-firewall.md)); under `brand-strict`, filter proof refs for compatibility.
+5. **Taste memory:** Read `.visual-benchmark/taste_log.jsonl` if present in the workspace, and initialize `benchmark_run.json` ([references/steering-and-revision.md](./references/steering-and-revision.md)).
 
 ## Stage 2. Acquire >=3 varied references and run the Direction Funnel
 
-1. **Source `>= 3` strong, stylistically varied references** solving the Stage 1 persuasion job using [references/sourcing-playbook.md](./references/sourcing-playbook.md). Pass four admission checks: shipped pedigree, copy-load fit (`±50%`), silhouette/angle fit, and cross-category originality quota (max 1 direct competitor; 0 for packaging/brand identity). Inspect every reference via `read_file`.
-2. **Stage 2.5 — Low-Cost Direction Funnel (Diamond 1: cut before deep polish):**
-   - Compose 1 compact **Reference Direction Board** via `compose_side_by_side.py --ref-board` showing all `3–5` references side by side.
-   - Present a crisp table naming for each reference: (a) what single layer to steal (Skeleton, Lighting/Material, or Typography), (b) **one weakness we will beat**, and (c) **2–3 proposed 3-Layer Remix Recipes** combining the strongest layers across references (each framed as a clear visual hypothesis).
-   - **Fast user cut (~15s, zero image-gen burned):** Ask the user to pick **1–2 winning directions or remix recipes** to take into deep Stage 4 craft (skip this pause only if the user already specified exact targets or asked to run autonomously).
+1. Source `>= 3` stylistically varied references via [references/sourcing-playbook.md](./references/sourcing-playbook.md). Pass admission checks: shipped pedigree, copy-load fit (`±50%`), silhouette/angle fit, and global competitor cap (`max 1` direct competitor for IA only; `0` for packaging/identity). Inspect all refs via `read_file`.
+2. **Stage 2.5 — Low-Cost Direction Funnel:** Compose 1 `--ref-board` showing all `3–5` references. Present each ref's borrowable layer, **one weakness we will beat**, and `2–3` proposed **3-Layer Remix Recipes**. Pause (~15s) in `explore` mode for the user to cut to `1–2` directions/recipes (skip pause in unambiguous `mimic` or autonomous runs per Hard Rule #1).
 
 ## Stage 3. Three-layer DNA deconstruction and Beat-It target
 
-For each selected direction or remix recipe, dissect across **three orthogonal layers** (detailed metrics in [references/soul-rubric.md](./references/soul-rubric.md) and Bad-vs-Good exemplars in [references/calibration-examples.md](./references/calibration-examples.md)):
+Dissect each selected direction across **3 orthogonal layers** ([references/soul-rubric.md](./references/soul-rubric.md), [references/calibration-examples.md](./references/calibration-examples.md)):
 
-1. **Skeleton & information architecture:** Grid rails, reading order, whitespace `%`, subject footprint `%`, text-node count, and deliberate omissions.
-2. **Lighting, backdrop & material physics:** Luminance polarity, studio light direction, shadow grounding, surface grain, depth grammar, and neutral temperature.
-3. **Typography & brand voice:** Typeface pairing, `H1:Body` scale jump, tracking/leading tension, accent `%` cap, and role-to-role brand token mapping.
-4. **Mandatory Transcendence ("Beat-It") target:** State the concrete flaw or outdated compromise in the reference(s) and exactly how our version beats it for our product truth and channel. For live web refs, extract actual computed styles; for multi-frame series, write a short Master-Rail Blueprint.
+1. **Skeleton & IA:** Grid rails, reading order, whitespace `%`, subject footprint `%`, region/text budget, omissions.
+2. **Lighting, backdrop & material:** Luminance polarity, studio light direction, shadow grounding, depth grammar, neutral temperature.
+3. **Typography & brand voice:** Typeface pairing, scale jump, tracking/leading, accent `%` cap, role-to-role brand mapping.
+4. **Beat-It target:** Name 1 benchmark flaw we deliberately improve within the Stage 3 Layer-1 budget (never bolt clutter on ad hoc in Stage 4). Extract live CSS tokens for web refs; write a Master-Rail Blueprint for multi-frame series.
 
 ## Stage 4. Two-step lossless build, deep craft polish, and approval gate
 
-Pour 100% of deep craft budget into the **1–2 surviving directions** from Stage 2.5:
-
-1. **Prepare soul-matched assets.** Follow [references/asset-compositing.md](./references/asset-compositing.md): Track A (pixel-locked cutout + matched contact/cast shadow composite) for strict SKU geometry, or Track B (grounded relight/environment synthesis with request-layer reference locks and 100% geometry check).
-2. **Two-step lossless build (eliminate prose-compression slop):**
-   - **Step 4A (Skeleton Fidelity Pass):** For HTML/UI/poster/slide layouts, first build the clean parameterized layout skeleton (exact grid proportions, `H1:Body` scale ratios, tracking/leading, and luminance contrast) so structural tension matches the chosen skeleton reference before stylistic drift creeps in.
-   - **Step 4B (Brand Transmutation & Beat-It Injection):** Replace 100% of content with our real SKU assets, licensed brand fonts, verified copy, translated brand tokens, the Stage 3 Beat-It upgrade, and originality differentiators. (For `.pptx` decks, build native `.pptx` and render via LibreOffice headless -> PNG.)
-3. **Compose boards and run deterministic audits.** Run [scripts/compose_side_by_side.py](./scripts/compose_side_by_side.py) with matching `--preset`, `--save-our-png`, `--json-report`, `--safe-zone` (where applicable), and `--diagnostic` (for covers, thumbnails, and ads). Use `--series-strip` for multi-frame series and `--vertical-stitch` for Amazon A+. Fix all script-flagged broken images, missing fonts, overflow, low-res upscales, or aspect mismatches.
-4. **Bounded isolated Visual Critic (`<= 2` rounds).** Audit against the 7 gates in [references/soul-rubric.md](./references/soul-rubric.md) (including the 2-Second Brand Blindfold Test, the 8 Uncanny-Valley Anti-Patterns, and Beat-It verification). Dispatch an isolated fresh Visual Critic subagent receiving only images + rubric (zero author history) to eliminate confirmation bias.
-5. **Present concise gallery and HARD STOP.** Show 1 overview contact sheet (plus `--series-strip` if multi-frame), a scannable decision table (`Option | 3-Layer Remix Source | Beat-It Upgrade | Trade-off`), and individual pair boards. Stop for user approval.
+1. **Soul-matched assets:** Follow [references/asset-compositing.md](./references/asset-compositing.md) (Track A pixel-locked composite vs. Track B grounded relight + 100% geometry check; sparse-SKU/tutorial protocols when raw photos are limited).
+2. **Two-step lossless build:**
+   - **Step 4A (Skeleton Fidelity Pass):** For HTML/UI/poster layouts using a non-competitor skeleton ref, build exact parameterized grid/type/contrast geometry first. *(Skip HTML Step 4A for `Render-Native-Early` `.pptx` and vector print masters — build master rails natively.)*
+   - **Step 4B (Brand Transmutation & Beat-It):** Swap 100% into real SKU assets, licensed fonts, verified copy, translated brand tokens, Beat-It upgrade, and originality differentiators. (For `.pptx`, convert via `soffice --headless --convert-to pdf` + `pdftoppm -png -scale-to-x 1920` -> `--our-png`.)
+3. **Compose boards & run deterministic audits:** Run [scripts/compose_side_by_side.py](./scripts/compose_side_by_side.py) with matching `--preset`, `--save-our-png` (or `--render-only` for standalone audited HTML slides), `--json-report`, `--safe-zone`, `--allow-scroll` (scrollable dashboards), `--diagnostic` (covers/thumbnails/ads/main images), `--series-strip` (`--our-inputs` alone allowed for remixes), `--vertical-stitch` (Amazon A+), and `--contact-sheet`. Fix all broken images, missing fonts, HTTP 404s, overflows, or aspect/Amazon-main errors.
+4. **Bounded isolated Visual Critic (`<= 2` rounds):** Dispatch an isolated fresh Visual Critic subagent (images + rubric only, zero author history) on Stage 4 candidates against the 7 gates in [references/soul-rubric.md](./references/soul-rubric.md) (including 2-Second Brand Blindfold Test and 8 Anti-Patterns).
+5. **Present concise gallery and HARD STOP** *(unless autonomous per Hard Rule #1)*: Show 1 `--contact-sheet` (plus `--series-strip`/`--vertical-stitch`), a compact decision table (`Option | 3-Layer Remix Source | Beat-It Upgrade | Trade-off`), and individual boards.
 
 ### Stage 4.5. Surgical steering and hybrid gate
 
-Translate subjective user feedback via the 10-phrase dictionary in [references/steering-and-revision.md](./references/steering-and-revision.md), declare `LOCKED` vs. `MUTATED` scope, render a `Before vs. After` delta board (or reconciled hybrid PNG), inspect via `read_file`, and confirm before Stage 5.
+Translate user feedback via [references/steering-and-revision.md](./references/steering-and-revision.md), declare `LOCKED` vs. `MUTATED`, render a `Before vs. After` delta board (or reconciled hybrid PNG), inspect via `read_file`, and confirm before Stage 5.
 
 ## Stage 5. Native delivery, real-context proof, and taste memory capture
 
-1. Complete interactive states, remaining series frames (on locked rails), or responsive/platform variants, and optimize asset size.
-2. Ship native production/staging deliverables (web code, editable `.pptx`, 300 DPI CMYK/vector PDF, WebP/PNG) and run project compliance checks.
-3. Verify in real viewing context (staging browser desktop/mobile/states for web; 100% crop + real distribution scale for static/social/deck/print) via `read_file`.
-4. Update `benchmark_run.json` (`winner`, `visual_hypothesis`, `human_revision_cause`) and append 1 taste precedent line (`approved_traits`, `rejected_traits`, `proven_archetype`, optional post-launch `real_world_outcome`) to `.visual-benchmark/taste_log.jsonl` when working in a persistent project workspace.
+1. Complete interactive states, remaining series frames (audited via `--render-only` + `--series-strip`/`--vertical-stitch`), or responsive variants, and optimize media weight.
+2. Ship native deliverables (staging web code, editable `.pptx`, Remotion `.tsx`/`.mp4`, 300 DPI vector print masters + pre-press spec) and run compliance checks.
+3. Verify in real viewing context via `read_file`, update `benchmark_run.json` (`decision.winner`, `selected_recipes[].visual_hypothesis`, `retro.human_revision_cause`), and append 1 precedent line to `.visual-benchmark/taste_log.jsonl` when in a persistent workspace.

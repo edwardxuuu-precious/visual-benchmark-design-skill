@@ -12,24 +12,31 @@ from __future__ import annotations
 import argparse
 import http.server
 import json
+import mimetypes
 import os
+import re
+import secrets
 import shutil
 import socketserver
 import subprocess
 import sys
 import tempfile
 import threading
+import urllib.parse
 from pathlib import Path
 from typing import Any, Optional, Sequence, Tuple
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps, ImageStat, UnidentifiedImageError
 
 # preset name -> (canvas_width, canvas_height, default_dpr)
 PRESETS: dict[str, Tuple[int, int, float]] = {
     "desktop": (1440, 900, 1.0),
+    "tablet": (900, 900, 1.0),
     "widescreen": (1920, 1080, 1.0),
     "slide-16x9": (1920, 1080, 1.0),
     "youtube-thumb": (1280, 720, 1.0),
+    "og-card": (1200, 630, 1.0),
+    "email-header": (600, 300, 2.0),
     "mobile": (390, 844, 2.0),
     "story": (1080, 1920, 1.0),
     "square": (1080, 1080, 1.0),
@@ -64,6 +71,9 @@ CHROME_CANDIDATES: Tuple[str, ...] = (
     "/Applications/Chromium.app/Contents/MacOS/Chromium",
     "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
     "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+    "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
 )
 
 HTML_AUDIT_SNIPPET = r"""
@@ -100,37 +110,78 @@ HTML_AUDIT_SNIPPET = r"""
     const genericFamilies = new Set([
       "sans-serif", "serif", "monospace", "cursive", "fantasy",
       "system-ui", "ui-sans-serif", "ui-serif", "ui-monospace",
-      "-apple-system", "blinkmacsystemfont", "segoe ui", "roboto",
-      "helvetica", "helvetica neue", "arial", "georgia", "times", "times new roman"
+      "-apple-system", "blinkmacsystemfont", "sf pro", "sf pro display", "sf pro text",
+      "segoe ui", "roboto", "helvetica", "helvetica neue", "arial", "georgia", "times", "times new roman"
     ]);
     const canvasCtx = document.createElement("canvas").getContext("2d");
-    const fontSample = "mmmmmmmmmmlli1234567890中文测试";
-    function isFontAvailable(family) {
+    const latinSample = "mmmmmmmmmmlli1234567890WWWW";
+    const cjkSample = "永和九年岁在癸丑视觉设计排版对比测试";
+    function isFontAvailableForScript(family, sample) {
       if (!canvasCtx) return true;
       canvasCtx.font = "48px monospace";
-      const baseM = canvasCtx.measureText(fontSample).width;
+      const baseM = canvasCtx.measureText(sample).width;
       canvasCtx.font = "48px serif";
-      const baseS = canvasCtx.measureText(fontSample).width;
+      const baseS = canvasCtx.measureText(sample).width;
       canvasCtx.font = `48px "${family}", monospace`;
-      const testM = canvasCtx.measureText(fontSample).width;
+      const testM = canvasCtx.measureText(sample).width;
       canvasCtx.font = `48px "${family}", serif`;
-      const testS = canvasCtx.measureText(fontSample).width;
+      const testS = canvasCtx.measureText(sample).width;
       return testM !== baseM || testS !== baseS;
     }
 
-    const declaredPrimaries = new Set();
-    const nodes = document.querySelectorAll("body, h1, h2, h3, p, span, a, button");
-    for (let i = 0; i < Math.min(nodes.length, 60); i++) {
-      const ff = getComputedStyle(nodes[i]).fontFamily || "";
-      const first = ff.split(",")[0].trim().replace(/^['"]|['"]$/g, "");
-      if (first && !genericFamilies.has(first.toLowerCase())) {
-        declaredPrimaries.add(first);
+    const cjkRe = /[\u3400-\u9fff\uf900-\ufaff]/;
+    const latinRe = /[A-Za-z0-9]/;
+    // Map unique font-family stack -> {hasLatin, hasCjk} across visible text nodes
+    const stackScripts = new Map();
+    const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
+    let inspected = 0;
+    let node;
+    while ((node = walker.nextNode()) && inspected < 2000) {
+      const text = node.nodeValue || "";
+      if (!text.trim()) continue;
+      const el = node.parentElement;
+      if (!el) continue;
+      const tag = el.tagName;
+      if (tag === "SCRIPT" || tag === "STYLE" || tag === "NOSCRIPT") continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden") continue;
+      inspected++;
+      const ff = cs.fontFamily || "";
+      let info = stackScripts.get(ff);
+      if (!info) {
+        info = { hasLatin: false, hasCjk: false };
+        stackScripts.set(ff, info);
       }
+      if (cjkRe.test(text)) info.hasCjk = true;
+      if (latinRe.test(text)) info.hasLatin = true;
     }
+
     const missingDeclaredFonts = [];
-    for (const fam of declaredPrimaries) {
-      if (!loadedFonts.includes(fam) && !isFontAvailable(fam)) {
-        missingDeclaredFonts.push(fam);
+    for (const [ff, info] of stackScripts.entries()) {
+      const nonGeneric = [];
+      for (const part of ff.split(",")) {
+        const fam = part.trim().replace(/^['"]|['"]$/g, "");
+        if (fam && !genericFamilies.has(fam.toLowerCase())) {
+          nonGeneric.push(fam);
+        }
+      }
+      if (nonGeneric.length === 0) continue;
+
+      if (info.hasCjk) {
+        const anyCjk = nonGeneric.some((f) => isFontAvailableForScript(f, cjkSample));
+        if (!anyCjk) {
+          for (const f of nonGeneric) {
+            if (!missingDeclaredFonts.includes(f)) missingDeclaredFonts.push(f);
+          }
+        }
+      }
+      if (info.hasLatin) {
+        const anyLatin = nonGeneric.some((f) => loadedFonts.includes(f) || isFontAvailableForScript(f, latinSample));
+        if (!anyLatin) {
+          for (const f of nonGeneric) {
+            if (!missingDeclaredFonts.includes(f)) missingDeclaredFonts.push(f);
+          }
+        }
       }
     }
 
@@ -144,7 +195,7 @@ HTML_AUDIT_SNIPPET = r"""
       loadedFonts,
       missingDeclaredFonts
     };
-    await fetch("/__vbd_audit", {
+    await fetch("__VBD_AUDIT_URL__", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(report),
@@ -187,49 +238,74 @@ def parse_hex_color(value: str) -> Tuple[int, int, int]:
     return (int(cleaned[0:2], 16), int(cleaned[2:4], 16), int(cleaned[4:6], 16))
 
 
+def sanitize_single_line(text: str) -> str:
+    return " ".join(str(text).replace("\t", " ").splitlines()).strip()
+
+
 def truncate_text(
     draw: ImageDraw.ImageDraw, text: str, font: ImageFont.ImageFont, max_width: int
 ) -> str:
-    if max_width <= 0:
+    clean = sanitize_single_line(text)
+    if max_width <= 0 or not clean:
         return ""
-    if draw.textlength(text, font=font) <= max_width:
-        return text
+    if draw.textlength(clean, font=font) <= max_width:
+        return clean
     ellipsis = "..."
     ell_w = draw.textlength(ellipsis, font=font)
     if ell_w >= max_width:
         return ""
-    lo, hi = 0, len(text)
+    lo, hi = 0, len(clean)
     while lo < hi:
         mid = (lo + hi + 1) // 2
-        if draw.textlength(text[:mid], font=font) + ell_w <= max_width:
+        if draw.textlength(clean[:mid], font=font) + ell_w <= max_width:
             lo = mid
         else:
             hi = mid - 1
-    return text[:lo].rstrip() + ellipsis
+    return clean[:lo].rstrip() + ellipsis
 
 
 def open_image_rgb(path: str, matte_rgb: Tuple[int, int, int]) -> Image.Image:
-    """Open an image, apply EXIF orientation, and composite alpha over matte_rgb."""
+    """Open an image, normalize EXIF orientation, 16-bit depth, and alpha compositing."""
     if not os.path.exists(path):
         raise FileNotFoundError(f"Image not found: {path}")
-    with Image.open(path) as raw:
-        oriented = ImageOps.exif_transpose(raw)
-        has_alpha = oriented.mode in ("RGBA", "LA") or (
-            oriented.mode == "P" and "transparency" in oriented.info
-        )
-        if has_alpha:
-            rgba = oriented.convert("RGBA")
-            bg = Image.new("RGB", rgba.size, matte_rgb)
-            bg.paste(rgba, mask=rgba.split()[-1])
-            return bg
-        return oriented.convert("RGB")
+    try:
+        with Image.open(path) as raw:
+            oriented = ImageOps.exif_transpose(raw)
+            if oriented.mode == "CMYK":
+                icc = oriented.info.get("icc_profile")
+                if icc:
+                    try:
+                        from io import BytesIO
+                        from PIL import ImageCms
+                        src_prof = ImageCms.ImageCmsProfile(BytesIO(icc))
+                        srgb_prof = ImageCms.createProfile("sRGB")
+                        return ImageCms.profileToProfile(oriented, src_prof, srgb_prof, outputMode="RGB")
+                    except Exception:
+                        pass
+                print(
+                    f"WARNING: CMYK image without convertible ICC profile ({path}); naive RGB preview may shift colors.",
+                    file=sys.stderr,
+                )
+            if oriented.mode in ("I;16", "I;16B", "I;16L", "I"):
+                oriented = oriented.point(lambda v: v * (1.0 / 256.0)).convert("L")
+            has_alpha = oriented.mode in ("RGBA", "LA") or (
+                oriented.mode == "P" and "transparency" in oriented.info
+            )
+            if has_alpha:
+                rgba = oriented.convert("RGBA")
+                bg = Image.new("RGB", rgba.size, matte_rgb)
+                bg.paste(rgba, mask=rgba.split()[-1])
+                return bg
+            return oriented.convert("RGB")
+    except UnidentifiedImageError as exc:
+        raise ValueError(f"Corrupt or unsupported image file: {path}") from exc
 
 
 def compute_image_telemetry(im: Image.Image) -> dict[str, Any]:
-    """Compute lightweight pure-Pillow visual telemetry (luminance median & border RGB)."""
+    """Compute lightweight pure-Pillow visual telemetry (0-100 luminance median & border RGB)."""
     small = im.resize((min(160, im.width), min(160, im.height)), RESAMPLE_LANCZOS)
     gray = small.convert("L")
-    luma_p50 = round(float(ImageStat.Stat(gray).median[0]), 1)
+    luma_p50 = round(float(ImageStat.Stat(gray).median[0]) / 255.0 * 100.0, 1)
     w, h = small.size
     border_pixels = []
     px = small.load()
@@ -252,13 +328,51 @@ def compute_image_telemetry(im: Image.Image) -> dict[str, Any]:
     }
 
 
+def inject_audit_and_rewrite_uris(
+    raw_html: str, fs_prefix: str, audit_url: str
+) -> Tuple[str, set[Path]]:
+    """Rewrite local file:/// URIs into token-scoped fs_prefix paths and inject audit before the LAST </body>."""
+    explicit_files: set[Path] = set()
+
+    def _rewrite(m: re.Match[str]) -> str:
+        raw_p = m.group(1)
+        unq = urllib.parse.unquote(raw_p)
+        if os.name == "nt" and len(unq) >= 2 and unq[1] == ":":
+            cand = Path(unq)
+        else:
+            cand = Path("/" + unq.lstrip("/"))
+        try:
+            explicit_files.add(cand.resolve())
+        except Exception:
+            pass
+        return f"{fs_prefix}/{raw_p.lstrip('/')}"
+
+    rewritten = re.sub(r"file:///([^\"'()\s<>]+)", _rewrite, raw_html)
+    snippet = HTML_AUDIT_SNIPPET.replace("__VBD_AUDIT_URL__", audit_url)
+    matches = list(re.finditer(r"</body\s*>", rewritten, flags=re.IGNORECASE))
+    if matches:
+        last = matches[-1]
+        injected = rewritten[: last.start()] + snippet + rewritten[last.start() :]
+    else:
+        injected = rewritten + snippet
+    return injected, explicit_files
+
+
+def _is_within(path: Path, root: Path) -> bool:
+    try:
+        path.relative_to(root)
+        return True
+    except ValueError:
+        return False
+
+
 def render_html(
     html_path: str,
     png_out: str,
     width: int,
     height: int,
     dpr: float = 1.0,
-    wait_ms: int = 2000,
+    wait_ms: int = 3000,
     strict_html: bool = True,
     allow_scroll: bool = False,
 ) -> dict[str, Any]:
@@ -271,23 +385,53 @@ def render_html(
     if not resolved_html.is_file():
         raise FileNotFoundError(f"HTML file not found: {html_path}")
 
-    serve_dir = str(resolved_html.parent)
-    audit_box: dict[str, Any] = {}
+    try:
+        raw_html = resolved_html.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        raw_html = resolved_html.read_text(encoding="utf-8", errors="replace")
 
-    class AuditHandler(http.server.SimpleHTTPRequestHandler):
-        def __init__(self, *a: Any, **kw: Any) -> None:
-            super().__init__(*a, directory=serve_dir, **kw)
+    token = secrets.token_urlsafe(12)
+    fs_prefix = f"/__vbd_{token}_fs"
+    audit_path = f"/__vbd_{token}_audit"
+    norm_posix = "/" + resolved_html.as_posix().lstrip("/")
+    entry_url_path = fs_prefix + urllib.parse.quote(norm_posix, safe="/")
 
+    # Confine local reads to html parent (up to 3 ancestor levels for ../assets, never OS root '/')
+    # plus any explicit file:/// paths written inside resolved_html itself.
+    allowed_root = resolved_html.parent
+    for _ in range(3):
+        if allowed_root.parent != allowed_root and str(allowed_root.parent) not in ("/", "\\"):
+            allowed_root = allowed_root.parent
+    audit_box: dict[str, Any] = {"http_404s": []}
+    lock = threading.Lock()
+    state: dict[str, Any] = {"port": 0, "explicit_files": set()}
+
+    def _is_allowed_file(cand: Path) -> bool:
+        try:
+            res_p = cand.resolve()
+        except Exception:
+            return False
+        if not res_p.is_file():
+            return False
+        return res_p in state["explicit_files"] or _is_within(res_p, allowed_root)
+
+    class AuditHandler(http.server.BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
             return
 
+        def _record_404(self, req_path: str) -> None:
+            if req_path.endswith("/favicon.ico") or req_path == "/favicon.ico":
+                return
+            with lock:
+                if req_path not in audit_box["http_404s"]:
+                    audit_box["http_404s"].append(req_path)
+
         def do_GET(self) -> None:
-            if self.path.split("?", 1)[0] == "/__vbd_entry.html":
-                raw = resolved_html.read_text(encoding="utf-8")
-                if "</body>" in raw:
-                    injected = raw.replace("</body>", HTML_AUDIT_SNIPPET + "</body>", 1)
-                else:
-                    injected = raw + HTML_AUDIT_SNIPPET
+            clean_path = self.path.split("?", 1)[0].split("#", 1)[0]
+            if clean_path == entry_url_path:
+                audit_url = f"http://127.0.0.1:{state['port']}{audit_path}"
+                injected, explicit = inject_audit_and_rewrite_uris(raw_html, fs_prefix, audit_url)
+                state["explicit_files"] = explicit
                 data = injected.encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -295,16 +439,47 @@ def render_html(
                 self.end_headers()
                 self.wfile.write(data)
                 return
-            super().do_GET()
+
+            disk_path: Optional[Path] = None
+            if clean_path.startswith(fs_prefix + "/"):
+                rel_abs = urllib.parse.unquote(clean_path[len(fs_prefix):])
+                if os.name == "nt" and len(rel_abs) >= 3 and rel_abs[0] == "/" and rel_abs[2] == ":":
+                    cand = Path(rel_abs[1:])
+                else:
+                    cand = Path(rel_abs)
+                if _is_allowed_file(cand):
+                    disk_path = cand
+            else:
+                # Project-relative path checked FIRST (prevents host OS /etc/... from shadowing project files)
+                unquoted = urllib.parse.unquote(clean_path)
+                cand_rel = resolved_html.parent / unquoted.lstrip("/")
+                if _is_allowed_file(cand_rel):
+                    disk_path = cand_rel
+
+            if disk_path is None:
+                self._record_404(clean_path)
+                self.send_response(404)
+                self.end_headers()
+                return
+
+            data = disk_path.read_bytes()
+            ctype, _ = mimetypes.guess_type(str(disk_path))
+            self.send_response(200)
+            self.send_header("Content-Type", ctype or "application/octet-stream")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
 
         def do_POST(self) -> None:
-            if self.path == "/__vbd_audit":
+            if self.path == audit_path:
                 length = int(self.headers.get("Content-Length", "0"))
                 body = self.rfile.read(length).decode("utf-8", "ignore")
                 try:
-                    audit_box["report"] = json.loads(body)
+                    with lock:
+                        audit_box["report"] = json.loads(body)
                 except Exception:
-                    audit_box["report"] = {}
+                    with lock:
+                        audit_box["report"] = {}
                 self.send_response(204)
                 self.end_headers()
                 return
@@ -316,6 +491,7 @@ def render_html(
 
     httpd = ReusableTCPServer(("127.0.0.1", 0), AuditHandler)
     port = httpd.server_address[1]
+    state["port"] = port
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
 
@@ -333,9 +509,12 @@ def render_html(
             cmd.append(f"--force-device-scale-factor={dpr:g}")
         if os.environ.get("CI") or (hasattr(os, "geteuid") and os.geteuid() == 0):
             cmd.append("--no-sandbox")
-        cmd.append(f"http://127.0.0.1:{port}/__vbd_entry.html")
+        cmd.append(f"http://127.0.0.1:{port}{entry_url_path}")
 
-        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        try:
+            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        except subprocess.TimeoutExpired as exc:
+            raise RuntimeError(f"Headless browser render timed out after 60s for {html_path}") from exc
         if res.returncode != 0 or not os.path.exists(png_out):
             stderr = res.stderr.decode("utf-8", "ignore").strip()
             raise RuntimeError(f"Headless browser render failed (exit {res.returncode}): {stderr}")
@@ -343,9 +522,17 @@ def render_html(
         httpd.shutdown()
         httpd.server_close()
 
-    report = audit_box.get("report", {})
+    report = audit_box.get("report")
+    http_404s = audit_box.get("http_404s", [])
     issues: list[str] = []
-    if report:
+    if http_404s:
+        issues.append(f"Missing local assets (HTTP 404): {http_404s}")
+    if report is None:
+        report = {}
+        issues.append(
+            f"HTML preflight audit telemetry missing (page timed out before load/fonts.ready within --wait-ms={wait_ms})."
+        )
+    else:
         broken_imgs = report.get("brokenImgs") or []
         if broken_imgs:
             issues.append(f"Broken <img> elements: {broken_imgs}")
@@ -354,7 +541,7 @@ def render_html(
             issues.append(f"Failed @font-face loads: {failed_fonts}")
         missing_fonts = report.get("missingDeclaredFonts") or []
         if missing_fonts:
-            issues.append(f"Missing/unloaded declared primary fonts: {missing_fonts}")
+            issues.append(f"Missing/unloaded declared fonts: {missing_fonts}")
         if not allow_scroll:
             max_w = max(width, int(report.get("clientWidth") or width))
             max_h = max(height, int(report.get("clientHeight") or height))
@@ -365,6 +552,7 @@ def render_html(
             if sh > max_h + 4:
                 issues.append(f"Vertical overflow: scrollHeight={sh}px > viewport {max_h}px")
 
+    report["http404s"] = http_404s
     report["issues"] = issues
     if issues:
         for msg in issues:
@@ -422,6 +610,7 @@ def check_aspect_and_upscale(
     panel_size: Tuple[int, int],
     strict_aspect: bool,
     aspect_tol: float = 0.03,
+    native_target: Optional[Tuple[int, int]] = None,
 ) -> dict[str, Any]:
     iw, ih = img_size
     pw, ph = panel_size
@@ -429,6 +618,9 @@ def check_aspect_and_upscale(
     panel_ratio = pw / ph
     delta = abs(img_ratio - panel_ratio) / max(img_ratio, panel_ratio)
     upscale = max(pw / iw, ph / ih)
+    native_upscale = (
+        max(native_target[0] / iw, native_target[1] / ih) if native_target else upscale
+    )
 
     if delta > aspect_tol:
         msg = (
@@ -446,8 +638,82 @@ def check_aspect_and_upscale(
             f"input {iw}x{ih} upscaled {upscale:.2f}x to {pw}x{ph}.",
             file=sys.stderr,
         )
+    elif native_target and native_upscale > 1.5:
+        print(
+            f"WARNING: Native resolution shortfall for {label}: "
+            f"input {iw}x{ih} is {native_upscale:.2f}x smaller than target {native_target[0]}x{native_target[1]}.",
+            file=sys.stderr,
+        )
 
-    return {"aspect_delta": round(delta, 4), "upscale_factor": round(upscale, 2)}
+    return {
+        "aspect_delta": round(delta, 4),
+        "upscale_factor": round(upscale, 2),
+        "native_upscale_factor": round(native_upscale, 2),
+    }
+
+
+def audit_amazon_main(
+    im: Image.Image, strict: bool = False, src_path: Optional[str] = None
+) -> dict[str, Any]:
+    """Verify Amazon Main Image rules on native pixels: pure #FFFFFF border and >=85% subject fill."""
+    has_unflattened_alpha = False
+    if src_path and os.path.exists(src_path):
+        try:
+            with Image.open(src_path) as raw:
+                has_unflattened_alpha = raw.mode in ("RGBA", "LA") or (
+                    raw.mode == "P" and "transparency" in raw.info
+                )
+        except Exception:
+            pass
+
+    rgb = im.convert("RGB")
+    w, h = rgb.size
+    px = rgb.load()
+    min_border = 255
+    for x in range(w):
+        for y in (0, 1, h - 2, h - 1):
+            if 0 <= y < h:
+                r, g, b = px[x, y]
+                min_border = min(min_border, r, g, b)
+    for y in range(h):
+        for x in (0, 1, w - 2, w - 1):
+            if 0 <= x < w:
+                r, g, b = px[x, y]
+                min_border = min(min_border, r, g, b)
+    pure_white_border = (min_border >= 253) and (not has_unflattened_alpha)
+
+    # Max per-channel deviation from #FFFFFF catches pale saturated products (e.g. cream/yellow 255,255,200)
+    # while >18 threshold + 3x3 median filter ignores soft drop shadows (rgb ~244) and stray corner specks.
+    white = Image.new("RGB", (w, h), (255, 255, 255))
+    diff_rgb = ImageChops.difference(white, rgb)
+    dr, dg, db = diff_rgb.split()
+    max_dev = ImageChops.lighter(ImageChops.lighter(dr, dg), db)
+    mask = Image.eval(max_dev, lambda v: 255 if v > 18 else 0).filter(ImageFilter.MedianFilter(size=3))
+    bbox = mask.getbbox()
+    if bbox:
+        bw = bbox[2] - bbox[0]
+        bh = bbox[3] - bbox[1]
+        fill_ratio = round(max(bw / w, bh / h), 4)
+    else:
+        fill_ratio = 0.0
+
+    issues = []
+    if has_unflattened_alpha:
+        issues.append("Amazon Main image has unflattened alpha transparency (flatten onto pure #FFFFFF).")
+    elif min_border < 253:
+        issues.append(f"Amazon Main outer border is not pure #FFFFFF (min channel={min_border}).")
+    if fill_ratio < 0.85:
+        issues.append(f"Amazon Main subject fill is {fill_ratio * 100:.1f}% (< 85% requirement).")
+    for msg in issues:
+        print(f"WARNING: {msg}", file=sys.stderr)
+    if strict and issues:
+        raise ValueError(" ".join(issues))
+    return {
+        "pure_white_border": pure_white_border,
+        "has_unflattened_alpha": has_unflattened_alpha,
+        "min_border_rgb": min_border,
+        "subject_fill_ratio": fill_ratio,
+    }
 
 
 def apply_safe_zone_overlay(im: Image.Image, zone: str) -> Image.Image:
@@ -480,23 +746,35 @@ def apply_safe_zone_overlay(im: Image.Image, zone: str) -> Image.Image:
         if sq_margin > 0:
             draw.rectangle((2, sq_margin, w - 3, h - sq_margin), outline=amber_line, width=2)
             draw.text((10, sq_margin + 6), "1:1 PROFILE CROP", fill=amber_line, font=label_font)
+    elif zone == "xhs-inner":
+        badge((int(w * 0.78), int(h * 0.025), int(w * 0.97), int(h * 0.09)), "N/M PILL")
+        badge((0, int(h * 0.80), w, h), "INNER SLIDE ACTION BAR (20%)")
     elif zone == "story":
         badge((0, 0, w, int(h * 0.14)), "TOP 14% PLATFORM UI")
         badge((0, int(h * 0.80), w, h), "BOTTOM 20% CAPTION / CTA UI")
+    elif zone == "reels":
+        badge((0, 0, w, int(h * 0.14)), "TOP 14% PLATFORM UI")
+        badge((0, int(h * 0.80), w, h), "BOTTOM 20% CAPTION / CTA UI")
+        badge((int(w * 0.82), int(h * 0.40), w, int(h * 0.80)), "ACTIONS")
+        crop_34_h = int(round(w * 4 / 3))
+        if h > crop_34_h:
+            m34 = (h - crop_34_h) // 2
+            draw.rectangle((2, m34, w - 3, h - m34), outline=amber_line, width=2)
+            draw.text((10, m34 + 6), "3:4 PROFILE GRID CROP", fill=amber_line, font=label_font)
     elif zone == "print-bleed":
-        bleed = max(4, int(round(w * 0.014)))  # ~3mm on A4
-        safe = max(10, int(round(w * 0.038)))  # ~8mm combined bleed + safe margin
+        bleed = max(4, int(round(w * 0.014)))
+        safe = max(10, int(round(w * 0.038)))
         draw.rectangle((bleed, bleed, w - bleed, h - bleed), outline=red_line, width=2)
         draw.rectangle((safe, safe, w - safe, h - safe), outline=amber_line, width=2)
-        draw.text((safe + 6, safe + 4), "SAFE MARGIN (INNER) / TRIM (RED)", fill=amber_line, font=label_font)
+        draw.text((safe + 6, safe + 4), "~3MM A4 BLEED (RED) / SAFE (AMBER)", fill=amber_line, font=label_font)
 
     return Image.alpha_composite(base, overlay).convert("RGB")
 
 
 def select_neutral_chrome(ref_luma: float, our_luma: float) -> dict[str, Tuple[int, int, int]]:
-    """Select symmetric, color-neutral achromatic chrome based on pair luminance."""
+    """Select symmetric, color-neutral achromatic chrome based on 0-100 pair luminance."""
     avg_luma = (ref_luma + our_luma) / 2.0
-    if avg_luma < 95:
+    if avg_luma < 38.0:
         return {
             "bg": (24, 24, 26),
             "hdr_bg": (38, 38, 42),
@@ -543,23 +821,32 @@ def compose_pair(
     matte_rgb: Tuple[int, int, int] = (230, 230, 232),
     strict_aspect: bool = False,
     safe_zone: Optional[str] = None,
+    amazon_main_check: bool = False,
 ) -> Tuple[Tuple[int, int], dict[str, Any], Image.Image, Image.Image]:
     ref_raw = open_image_rgb(ref_png, matte_rgb)
     our_raw = open_image_rgb(our_png, matte_rgb)
 
+    explicit_target = target_size
     if target_size is None:
         target_size = our_raw.size
 
     panel_w, panel_h = compute_panel_size(
         target_size[0], target_size[1], max_panel_w, max_panel_h
     )
-    ref_checks = check_aspect_and_upscale("REF", ref_raw.size, (panel_w, panel_h), strict_aspect)
+    ref_checks = check_aspect_and_upscale(
+        "REF", ref_raw.size, (panel_w, panel_h), strict_aspect, native_target=explicit_target
+    )
     our_checks = check_aspect_and_upscale(
-        "OUR ADAPTATION", our_raw.size, (panel_w, panel_h), strict_aspect
+        "OUR ADAPTATION", our_raw.size, (panel_w, panel_h), strict_aspect, native_target=explicit_target
     )
 
     ref_tel = {**compute_image_telemetry(ref_raw), **ref_checks}
     our_tel = {**compute_image_telemetry(our_raw), **our_checks}
+    amazon_report = (
+        audit_amazon_main(our_raw, strict=strict_aspect, src_path=our_png)
+        if amazon_main_check
+        else None
+    )
 
     ref_clean = fit_image(ref_raw, panel_w, panel_h, fit_mode, matte_rgb)
     our_clean = fit_image(our_raw, panel_w, panel_h, fit_mode, matte_rgb)
@@ -612,6 +899,8 @@ def compose_pair(
         "ref": ref_tel,
         "our": our_tel,
     }
+    if amazon_report is not None:
+        telemetry["amazon_main_audit"] = amazon_report
     return (total_w, total_h), telemetry, ref_clean, our_clean
 
 
@@ -621,12 +910,12 @@ def compose_diagnostic_strip(
     out_png: str,
     telemetry: dict[str, Any],
 ) -> Tuple[int, int]:
-    """Create 1 compact diagnostic board: Squint Blur, Luminance Grayscale, and 180/240px Feed Previews."""
+    """Create 1 compact diagnostic board: Squint Blur, Luminance Grayscale, and 180px Dark/Light Feed Previews."""
     pad = 20
     row_hdr = 34
     cell_w = 420
     scale = cell_w / ref_im.width
-    cell_h = max(80, min(420, int(round(ref_im.height * scale))))
+    cell_h = max(80, min(560, int(round(ref_im.height * scale))))
 
     ref_s = fit_image(ref_im, cell_w, cell_h, "contain", (220, 220, 224))
     our_s = fit_image(our_im, cell_w, cell_h, "contain", (220, 220, 224))
@@ -638,10 +927,9 @@ def compose_diagnostic_strip(
     ref_gray = ref_s.convert("L").convert("RGB")
     our_gray = our_s.convert("L").convert("RGB")
 
-    # Row 3: Real-scale 180px (feed) and 240px (YouTube) thumbnails on dark and light surrounds
-    t180_h = max(40, int(round(180 * (ref_im.height / ref_im.width))))
-    t240_h = max(40, int(round(240 * (ref_im.height / ref_im.width))))
-    thumb_row_h = max(t180_h, t240_h) + 56
+    # Row 3: Real-scale 180px proportional thumbnails (contain-fitted, zero vertical stretch on ultra-wide/tall)
+    t180_h = max(40, min(320, int(round(180 * (ref_im.height / ref_im.width)))))
+    thumb_row_h = t180_h + 46
 
     total_w = cell_w * 2 + pad * 3
     footer_h = 44
@@ -667,34 +955,41 @@ def compose_diagnostic_strip(
     canvas.paste(our_gray, (pad * 2 + cell_w, y))
     y += cell_h + pad
 
-    # Row 3: Real-scale thumbnails on Dark (#0F0F0F) and Light (#FFFFFF) chrome
-    draw.text((pad, y + 6), "3. REAL-SCALE FEED THUMBNAILS (180px Dark / 240px Light)", fill=(30, 30, 34), font=hdr_font)
+    # Row 3: Real-scale 180px REF vs OUR pairs on BOTH Dark (#0F0F0F) and Light (#FFFFFF) chrome
+    draw.text((pad, y + 6), "3. REAL-SCALE 180px FEED THUMBNAILS (Dark #0F0F0F vs Light #FFFFFF)", fill=(30, 30, 34), font=hdr_font)
     y += row_hdr
     half_w = cell_w
+    r180_dark = fit_image(ref_im, 180, t180_h, "contain", (15, 15, 15))
+    o180_dark = fit_image(our_im, 180, t180_h, "contain", (15, 15, 15))
+    r180_light = fit_image(ref_im, 180, t180_h, "contain", (255, 255, 255))
+    o180_light = fit_image(our_im, 180, t180_h, "contain", (255, 255, 255))
     # Left box: Dark mode 180px pair
     draw.rectangle([pad, y, pad + half_w, y + thumb_row_h], fill=(15, 15, 15))
-    r180 = ref_im.resize((180, t180_h), RESAMPLE_LANCZOS)
-    o180 = our_im.resize((180, t180_h), RESAMPLE_LANCZOS)
-    canvas.paste(r180, (pad + 18, y + 28))
-    canvas.paste(o180, (pad + 222, y + 28))
-    draw.text((pad + 18, y + 6), "REF 180px", fill=(210, 210, 215), font=small_font)
-    draw.text((pad + 222, y + 6), "OUR 180px", fill=(210, 210, 215), font=small_font)
+    canvas.paste(r180_dark, (pad + 18, y + 28))
+    canvas.paste(o180_dark, (pad + 222, y + 28))
+    draw.text((pad + 18, y + 6), "REF 180px (#0F0F0F)", fill=(210, 210, 215), font=small_font)
+    draw.text((pad + 222, y + 6), "OUR 180px (#0F0F0F)", fill=(210, 210, 215), font=small_font)
 
-    # Right box: Light mode 240px (OUR + scaled REF)
+    # Right box: Light mode 180px pair
     rx = pad * 2 + half_w
     draw.rectangle([rx, y, rx + half_w, y + thumb_row_h], fill=(255, 255, 255), outline=(200, 200, 205))
-    o240 = our_im.resize((240, t240_h), RESAMPLE_LANCZOS)
-    canvas.paste(o240, (rx + (half_w - 240) // 2, y + 28))
-    draw.text((rx + 16, y + 6), "OUR 240px ON #FFFFFF", fill=(40, 40, 44), font=small_font)
+    canvas.paste(r180_light, (rx + 18, y + 28))
+    canvas.paste(o180_light, (rx + 222, y + 28))
+    draw.text((rx + 18, y + 6), "REF 180px (#FFFFFF)", fill=(40, 40, 44), font=small_font)
+    draw.text((rx + 222, y + 6), "OUR 180px (#FFFFFF)", fill=(40, 40, 44), font=small_font)
     y += thumb_row_h + pad
 
-    # Footer telemetry summary
+    # Footer telemetry summary (0-100 perceptual luminance scale matching calibration-examples.md)
     ref_t = telemetry["ref"]
     our_t = telemetry["our"]
+    fonts_note = ""
+    html_audit = telemetry.get("html_audit")
+    if isinstance(html_audit, dict):
+        loaded_f = html_audit.get("loadedFonts") or []
+        fonts_note = f"  |  WebFonts={','.join(loaded_f[:3]) if loaded_f else 'system/local'}"
     summary = (
-        f"REF L50={ref_t['luma_p50']} ({ref_t['width']}x{ref_t['height']})  |  "
-        f"OUR L50={our_t['luma_p50']} ({our_t['width']}x{our_t['height']})  |  "
-        f"Luma Delta={telemetry['luma_delta']}"
+        f"L50(0-100): REF {ref_t['luma_p50']} ({ref_t['width']}x{ref_t['height']}) vs "
+        f"OUR {our_t['luma_p50']} ({our_t['width']}x{our_t['height']}) | ΔL={telemetry['luma_delta']}{fonts_note}"
     )
     draw.rectangle([0, total_h - footer_h, total_w, total_h], fill=(32, 32, 36))
     draw.text((pad, total_h - footer_h + 13), truncate_text(draw, summary, small_font, total_w - pad * 2), fill=(235, 235, 240), font=small_font)
@@ -707,50 +1002,65 @@ def compose_diagnostic_strip(
 
 
 def compose_series_strip(
-    ref_inputs: Sequence[str],
     our_inputs: Sequence[str],
-    ref_label: str,
-    our_label: str,
     out_png: str,
+    ref_inputs: Optional[Sequence[str]] = None,
+    ref_label: str = "REF",
+    our_label: str = "OUR ADAPTATION",
     matte_rgb: Tuple[int, int, int] = (230, 230, 232),
     frame_width: int = 480,
+    safe_zone: Optional[str] = None,
 ) -> Tuple[int, int]:
-    """Compare a multi-frame reference sequence (top row) against our series anchor strip (bottom row)."""
-    if not ref_inputs or not our_inputs:
-        raise ValueError("--series-strip requires non-empty --ref-inputs and --our-inputs.")
+    """Compare a multi-frame reference strip (optional top row) against our series anchor strip (bottom row)."""
+    if not our_inputs:
+        raise ValueError("--series-strip requires non-empty --our-inputs.")
 
-    ref_ims = [open_image_rgb(p, matte_rgb) for p in ref_inputs]
     our_ims = [open_image_rgb(p, matte_rgb) for p in our_inputs]
+    ref_ims = [open_image_rgb(p, matte_rgb) for p in ref_inputs] if ref_inputs else []
 
-    def scale_row(ims: list[Image.Image]) -> Tuple[list[Image.Image], int]:
+    def scale_row(ims: list[Image.Image], prefix: str) -> Tuple[list[Image.Image], int]:
         scaled = []
         max_h = 0
-        for im in ims:
+        for idx, im in enumerate(ims):
             s = frame_width / im.width
             nh = max(1, int(round(im.height * s)))
-            scaled.append(im.resize((frame_width, nh), RESAMPLE_LANCZOS))
+            if s > 1.5:
+                print(
+                    f"WARNING: Low-resolution upscale for {prefix}[{idx + 1}]: "
+                    f"input {im.width}x{im.height} upscaled {s:.2f}x to {frame_width}x{nh}.",
+                    file=sys.stderr,
+                )
+            fr = im.resize((frame_width, nh), RESAMPLE_LANCZOS)
+            if safe_zone:
+                zone_for_idx = "xhs-inner" if (safe_zone == "xhs" and idx > 0) else safe_zone
+                fr = apply_safe_zone_overlay(fr, zone_for_idx)
+            scaled.append(fr)
             max_h = max(max_h, nh)
         return scaled, max_h
 
-    ref_row, ref_h = scale_row(ref_ims)
-    our_row, our_h = scale_row(our_ims)
+    our_row, our_h = scale_row(our_ims, "OUR")
+    ref_row, ref_h = scale_row(ref_ims, "REF") if ref_ims else ([], 0)
 
     cols = max(len(ref_row), len(our_row))
     pad = 20
     hdr_h = 44
     total_w = cols * frame_width + (cols + 1) * pad
-    total_h = (hdr_h + pad) * 2 + ref_h + our_h + pad * 2
+    if ref_row:
+        total_h = (hdr_h + pad) * 2 + ref_h + our_h + pad * 2
+    else:
+        total_h = hdr_h + our_h + pad * 2 + pad // 2
 
     canvas = Image.new("RGB", (total_w, total_h), (232, 232, 236))
     draw = ImageDraw.Draw(canvas)
     font = load_font(18)
 
     y = pad
-    draw_centered_header(draw, pad, y, total_w - pad * 2, hdr_h, ref_label, font, (214, 214, 218), (28, 28, 30))
-    y += hdr_h + pad // 2
-    for idx, im in enumerate(ref_row):
-        canvas.paste(im, (pad + idx * (frame_width + pad), y))
-    y += ref_h + pad
+    if ref_row:
+        draw_centered_header(draw, pad, y, total_w - pad * 2, hdr_h, ref_label, font, (214, 214, 218), (28, 28, 30))
+        y += hdr_h + pad // 2
+        for idx, im in enumerate(ref_row):
+            canvas.paste(im, (pad + idx * (frame_width + pad), y))
+        y += ref_h + pad
 
     draw_centered_header(draw, pad, y, total_w - pad * 2, hdr_h, our_label, font, (214, 214, 218), (28, 28, 30))
     y += hdr_h + pad // 2
@@ -769,11 +1079,21 @@ def compose_vertical_stitch(
     out_png: str,
     target_width: Optional[int] = None,
     matte_rgb: Tuple[int, int, int] = (255, 255, 255),
+    strict_width: bool = False,
 ) -> Tuple[int, int]:
     """Stitch images edge-to-edge vertically with zero gap (Amazon A+ and long-scroll seam check)."""
     if not inputs:
         raise ValueError("--vertical-stitch requires at least one image in --inputs.")
     loaded = [open_image_rgb(p, matte_rgb) for p in inputs]
+    unique_widths = sorted({im.width for im in loaded})
+    if len(unique_widths) > 1 and target_width is None:
+        msg = (
+            f"WARNING: Mixed module widths in --vertical-stitch: {unique_widths}px "
+            f"(e.g., never mix 970px Standard A+ with 1464px Premium A+)."
+        )
+        print(msg, file=sys.stderr)
+        if strict_width:
+            raise ValueError(msg)
     w = target_width if target_width else loaded[0].width
     resized: list[Image.Image] = []
     for im in loaded:
@@ -851,6 +1171,13 @@ def compose_ref_board(
         y = title_h + pad + r * (hdr_h + ch + pad)
         default_lbl = f"REF {chr(65 + idx)}" if idx < 26 else f"REF {idx + 1}"
         lbl = labels[idx] if (labels and idx < len(labels)) else default_lbl
+        up = min(cw / im.width, ch / im.height)
+        if up > 1.5:
+            print(
+                f"WARNING: Low-resolution upscale for {lbl}: "
+                f"input {im.width}x{im.height} upscaled {up:.2f}x on --ref-board.",
+                file=sys.stderr,
+            )
         draw_centered_header(draw, x, y, cw, hdr_h, lbl, hdr_font, (214, 214, 218), (28, 28, 30))
         fitted = fit_image(im, cw, ch, "contain", matte_rgb)
         draw.rectangle([x - 1, y + hdr_h - 1, x + cw, y + hdr_h + ch], outline=(184, 184, 190), width=1)
@@ -960,6 +1287,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Render and compose true-aspect 1:1 visual benchmark boards and diagnostics."
     )
     ap.add_argument("--list-presets", action="store_true", help="Print built-in canvas presets and exit")
+    ap.add_argument("--render-only", action="store_true", help="Render --html with full preflight audit directly to --out (no --ref needed; ideal for Stage 5 multi-frame slides)")
     ap.add_argument("--ref-board", action="store_true", help="Compose a compact Stage 2.5 Reference Direction Board from 3-5 refs")
     ap.add_argument("--contact-sheet", action="store_true", help="Combine multiple boards into one overview PNG")
     ap.add_argument("--series-strip", action="store_true", help="Compare multi-frame REF strip vs OUR strip")
@@ -969,9 +1297,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--labels", nargs="+", help="Optional per-card header labels for --ref-board")
     ap.add_argument("--ref-inputs", nargs="+", help="Reference sequence frames for --series-strip")
     ap.add_argument("--our-inputs", nargs="+", help="Adaptation sequence frames for --series-strip")
-    ap.add_argument("--cols", default="auto", help="Column count for --contact-sheet ('auto' or integer)")
-    ap.add_argument("--title", help="Optional header title for --contact-sheet")
-    ap.add_argument("--cell-width", type=int, help="Cell or frame width in px for contact-sheet/series-strip/vertical-stitch")
+    ap.add_argument("--cols", default="auto", help="Column count for --contact-sheet or --ref-board ('auto' or integer)")
+    ap.add_argument("--title", help="Optional header title for --contact-sheet or --ref-board")
+    ap.add_argument("--cell-width", type=int, help="Cell or frame width in px for contact-sheet/ref-board/series-strip/vertical-stitch")
 
     ap.add_argument("--ref", help="Path to reference benchmark image")
     ap.add_argument("--html", help="Path to local HTML adaptation to render via headless Chrome")
@@ -990,8 +1318,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--width", type=int, help="Explicit canvas width in px (pair with --height)")
     ap.add_argument("--height", type=int, help="Explicit canvas height in px (pair with --width)")
     ap.add_argument("--dpr", type=float, help="Device scale factor for HTML rendering")
-    ap.add_argument("--wait-ms", type=int, default=2000, help="Headless Chrome virtual time budget in ms")
-    ap.add_argument("--allow-html-issues", action="store_true", help="Warn instead of failing on broken <img>/missing fonts/overflow")
+    ap.add_argument("--wait-ms", type=int, default=3000, help="Headless Chrome virtual time budget in ms (default: 3000)")
+    ap.add_argument("--allow-html-issues", action="store_true", help="Warn instead of failing on broken <img>/missing fonts/overflow/404s")
     ap.add_argument("--allow-scroll", action="store_true", help="Allow HTML scroll overflow without failing audit")
     ap.add_argument(
         "--fit",
@@ -999,14 +1327,38 @@ def build_parser() -> argparse.ArgumentParser:
         default="contain",
         help="Image fitting mode inside each panel (default: contain)",
     )
-    ap.add_argument("--strict-aspect", action="store_true", help="Exit non-zero if aspect ratio differs by >3%%")
-    ap.add_argument("--safe-zone", choices=["xhs", "youtube", "story", "print-bleed"], help="Draw platform UI occlusion or print bleed guide overlay")
+    ap.add_argument("--strict-aspect", action="store_true", help="Exit non-zero on >3%% aspect mismatch, mixed stitch widths, or Amazon Main rule fail")
+    ap.add_argument("--safe-zone", choices=["xhs", "xhs-inner", "youtube", "story", "reels", "print-bleed"], help="Draw platform UI occlusion or print bleed guide overlay")
     ap.add_argument("--diagnostic", help="Optional output PNG path for compact squint/grayscale/thumbnail diagnostic board")
     ap.add_argument("--json-report", help="Optional output JSON path for visual telemetry and HTML audit report")
     ap.add_argument("--max-panel-width", type=int, default=960, help="Max width per panel in px (default: 960)")
     ap.add_argument("--max-panel-height", type=int, default=960, help="Max height per panel in px (default: 960)")
     ap.add_argument("--matte", default="#e6e6e8", help="Hex matte fill used by --fit contain and RGBA alpha compositing")
     return ap
+
+
+def parse_cols_spec(cols_spec: str) -> Optional[int]:
+    if cols_spec == "auto":
+        return None
+    try:
+        val = int(cols_spec)
+    except ValueError as exc:
+        raise ValueError(f"--cols must be 'auto' or a positive integer, got {cols_spec!r}") from exc
+    if val < 1:
+        raise ValueError(f"--cols must be >= 1 or 'auto', got {val}")
+    return val
+
+
+def validate_positive_args(args: argparse.Namespace) -> None:
+    if args.max_panel_width <= 0 or args.max_panel_height <= 0:
+        raise ValueError("--max-panel-width and --max-panel-height must be positive integers.")
+    if args.dpr is not None and args.dpr <= 0:
+        raise ValueError("--dpr must be > 0.")
+    if args.wait_ms < 200:
+        raise ValueError("--wait-ms must be >= 200 (0ms stalls headless Chrome).")
+    if args.cell_width is not None and args.cell_width <= 0:
+        raise ValueError("--cell-width must be a positive integer.")
+    parse_cols_spec(str(args.cols))
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -1021,7 +1373,58 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if not args.out:
         ap.error("--out is required.")
 
-    matte_rgb = parse_hex_color(args.matte)
+    try:
+        validate_positive_args(args)
+        matte_rgb = parse_hex_color(args.matte)
+        return _run_main(ap, args, matte_rgb)
+    except (ValueError, FileNotFoundError, RuntimeError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+
+
+def _run_main(
+    ap: argparse.ArgumentParser,
+    args: argparse.Namespace,
+    matte_rgb: Tuple[int, int, int],
+) -> int:
+    if args.render_only:
+        if not args.html:
+            ap.error("--html is required with --render-only.")
+        target_size, dpr = resolve_canvas_config(args)
+        assert target_size is not None
+        out_dir = os.path.dirname(os.path.abspath(args.out))
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
+        html_report = render_html(
+            args.html,
+            args.out,
+            width=target_size[0],
+            height=target_size[1],
+            dpr=dpr,
+            wait_ms=args.wait_ms,
+            strict_html=not args.allow_html_issues,
+            allow_scroll=args.allow_scroll,
+        )
+        rendered = open_image_rgb(args.out, matte_rgb)
+        telemetry: dict[str, Any] = {
+            "out": os.path.abspath(args.out),
+            "our": compute_image_telemetry(rendered),
+            "html_audit": html_report,
+        }
+        if args.preset == "amazon-main":
+            telemetry["amazon_main_audit"] = audit_amazon_main(
+                rendered, strict=args.strict_aspect, src_path=args.out
+            )
+        if args.json_report:
+            rep_dir = os.path.dirname(os.path.abspath(args.json_report))
+            if rep_dir:
+                os.makedirs(rep_dir, exist_ok=True)
+            Path(args.json_report).write_text(
+                json.dumps(telemetry, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+        print(f"Rendered {args.out} ({rendered.width}x{rendered.height})")
+        return 0
 
     if args.ref_board:
         if not args.inputs:
@@ -1053,16 +1456,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 0
 
     if args.series_strip:
-        if not args.ref_inputs or not args.our_inputs:
-            ap.error("--ref-inputs and --our-inputs are required with --series-strip.")
+        if not args.our_inputs:
+            ap.error("--our-inputs is required with --series-strip (--ref-inputs is optional).")
         size = compose_series_strip(
-            ref_inputs=args.ref_inputs,
             our_inputs=args.our_inputs,
+            out_png=args.out,
+            ref_inputs=args.ref_inputs,
             ref_label=args.ref_label,
             our_label=args.our_label,
-            out_png=args.out,
             matte_rgb=matte_rgb,
             frame_width=args.cell_width or 480,
+            safe_zone=args.safe_zone,
         )
         print(f"Saved {args.out} ({size[0]}x{size[1]})")
         return 0
@@ -1075,6 +1479,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             out_png=args.out,
             target_width=args.cell_width,
             matte_rgb=matte_rgb,
+            strict_width=args.strict_aspect,
         )
         print(f"Saved {args.out} ({size[0]}x{size[1]})")
         return 0
@@ -1085,6 +1490,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         ap.error("Provide exactly one of --html or --our-png.")
 
     target_size, dpr = resolve_canvas_config(args)
+    amazon_main_check = args.preset == "amazon-main"
     html_report: Optional[dict[str, Any]] = None
 
     if args.html:
@@ -1125,6 +1531,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 matte_rgb=matte_rgb,
                 strict_aspect=args.strict_aspect,
                 safe_zone=args.safe_zone,
+                amazon_main_check=amazon_main_check,
             )
         finally:
             if cleanup_tmp and os.path.exists(render_path):
@@ -1143,6 +1550,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             matte_rgb=matte_rgb,
             strict_aspect=args.strict_aspect,
             safe_zone=args.safe_zone,
+            amazon_main_check=amazon_main_check,
         )
 
     if html_report is not None:

@@ -3,13 +3,13 @@
 English | [简体中文](./README.zh-CN.md)
 
 [![CI](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-2.0.0-blue)
+![Version](https://img.shields.io/badge/version-2.1.0-blue)
 ![Python](https://img.shields.io/badge/python-%3E%3D3.9-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 A visual-first benchmarking, structural imitation, and creative synthesis skill for AI agents across **Google Antigravity**, **OpenAI Codex**, and **Claude Code**. Works across website sections, landing pages, mobile/web app UI, product photography, e-commerce main and A+ images, ad creatives, posters, social covers and carousels (Xiaohongshu, YouTube thumbnails, Instagram), editable pitch decks, packaging, and brand systems.
 
-## Core design philosophy (v2.0)
+## Core design philosophy (v2.1)
 
 1. **Persuasion before aesthetics:** Lock audience skepticism, belief shift, and the concrete visual proof object *before* hunting references.
 2. **Minimum 3 stylistically varied references:** Even in `mimic` mode when you bring 1–2 favorites, top up to `>= 3` strong same-job references with stylistic variation so systematic grammar separates from one-off quirks.
@@ -20,10 +20,10 @@ A visual-first benchmarking, structural imitation, and creative synthesis skill 
 
 ## Two clear modes plus an exclusion gate
 
-- **Skip (Exclusion Gate):** Minor CSS/color/spacing tweaks, copy/date edits, batch crops/WebP conversions, internal Mermaid diagrams, or items strictly inside a locked template.
-- **Mode 1 — Targeted Mimic (`mimic`):** Start from user-supplied references (automatically topping up 1–2 refs to `>= 3` varied same-job anchors unless one template is explicitly locked), build 2 calibrated variants, and pause at Stage 4.
+- **Skip (Exclusion Gate):** Mechanically specified CSS/px/hex/copy/date edits, batch crops/WebP conversions, finalized pixel-exact Figma handoffs, adding identical items inside a repeating grid, internal admin CRUD UI, internal analytical/technical diagrams, CLI/ASCII banners, or standalone micro-icon packs.
+- **Mode 1 — Targeted Mimic (`mimic`):** Start from user-supplied positive non-competitor references (always topping up 1–2 refs with cross-category non-competitor refs to `>= 3` varied same-job anchors), build 2 calibrated variants, and pause at Stage 4.
 - **Mode 2 — Benchmark Explore (`explore`, default):** Scout `3–5` distinct cross-category benchmarks -> **Stage 2.5 `--ref-board` Direction Funnel** (`3–5 -> 1–2` directions or 3-layer remix recipes) -> deep two-step craft + deterministic Chrome/Pillow audit + isolated fresh Visual Critic (`<= 2` rounds) -> Stage 4 approval gate.
-- **Multi-frame series rule:** Carousels, pitch decks, multi-section pages, and Amazon A+ stacks lock a **3-Frame System Anchor Strip** first before rolling out remaining frames on approved rails.
+- **Multi-frame series rule:** Carousels, pitch decks, and multi-section pages lock a **Representative Archetype Anchor Strip** covering every distinct slot before rolling out remaining frames (audited via `--render-only` + `--series-strip`); Amazon A+ stacks validate every real adjacent seam (`1->2->...->N`) via `--vertical-stitch --strict-aspect`.
 
 ## Five-stage workflow
 
@@ -40,7 +40,7 @@ Stage 5: Native Delivery & Log -> Ship native format (.pptx, 300 DPI print PDF, 
 
 - [SKILL.md](./skills/visual-benchmark-design/SKILL.md): Lean 2-mode router, 7 hard rules, and 5-stage gate index.
 - [references/sourcing-playbook.md](./skills/visual-benchmark-design/references/sourcing-playbook.md): Per-platform sourcing matrix (live web, `xiaohongshu` MCP, YouTube CDN, Meta Ad Library, DTC/Amazon, App Store, Deck archives, `The Dieline` / `Fonts In Use`) and winner filters.
-- [references/surfaces.md](./skills/visual-benchmark-design/references/surfaces.md): Un-conflated format contracts (`desktop`, `mobile`, `youtube-thumb`, native `.pptx`, `portrait-3x4`, `amazon-main`, `aplus-hero`/`aplus-banner`, `a4-print-300dpi`) and Master-Rail Blueprint.
+- [references/surfaces.md](./skills/visual-benchmark-design/references/surfaces.md): Un-conflated format contracts (`desktop`, `tablet`, `mobile`, `youtube-thumb`, `og-card`, `email-header`, native `.pptx`, `portrait-3x4`, `story`/`reels`, `amazon-main`, `aplus-hero`/`aplus-banner`/`aplus-std`, `a4-print-300dpi`) and Master-Rail Blueprint.
 - [references/soul-rubric.md](./skills/visual-benchmark-design/references/soul-rubric.md): 3 orthogonal layers mapped to 7 DNA axes, domain craft modules, and 7-gate QA with Beat-It and bounded critic protocol.
 - [references/calibration-examples.md](./skills/visual-benchmark-design/references/calibration-examples.md): Trigger boundaries, quantified Stage 3 exemplars, 3-layer remix + Beat-It examples, and 8 named Stage 4 anti-patterns.
 - [references/originality-firewall.md](./skills/visual-benchmark-design/references/originality-firewall.md): `brand-strict | brand-stretch | master-study` arbitration, cross-category quota, multi-source remix advantage, and the **2-Second Brand Blindfold Test**.
@@ -86,12 +86,16 @@ python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
   --our-label "OUR | Remix A (Beat-It Typography)" \
   --out boards/pair_A.png
 
-# Multi-frame 3-card anchor strip & Amazon A+ zero-gap vertical stitch
+# Stage 5: Standalone audited HTML->PNG render for remaining series slides (no dummy --ref needed)
 python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
-  --series-strip --ref-inputs r1.png r2.png r3.png --our-inputs o1.png o2.png o3.png --out boards/series.png
+  --render-only --preset portrait-3x4 --html slide_04.html --out renders/slide_04.png --json-report reports/slide_04.json
+
+# Multi-frame anchor strip (--ref-inputs optional for 3-layer remixes) & Amazon A+ zero-gap vertical stitch
+python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
+  --series-strip --safe-zone xhs --our-inputs o1.png o2.png o3.png --out boards/series.png
 
 python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
-  --vertical-stitch --inputs m1.png m2.png m3.png --out boards/aplus_stack.png
+  --vertical-stitch --strict-aspect --inputs m1.png m2.png m3.png --out boards/aplus_stack.png
 ```
 
 ## License

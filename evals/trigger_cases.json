@@ -1,6 +1,6 @@
 {
-  "schema_version": "1.0",
-  "description": "Golden trigger routing evaluation cases for visual-benchmark-design (positive mimic, positive explore, and negative skip).",
+  "schema_version": "1.1",
+  "description": "Golden & adversarial trigger routing evaluation cases for visual-benchmark-design (positive mimic, positive explore, and negative skip).",
   "cases": [
     {
       "id": "pos-explore-web-hero",
@@ -35,20 +35,76 @@
       "prompt": "Based on these 2 studio photos of our device, benchmark top electronics brands and design our Amazon main image plus A+ gallery.",
       "expected_trigger": true,
       "expected_mode": "explore",
-      "expected_surface": "amazon-main"
+      "expected_surface": "amazon-main+aplus-hero"
     },
     {
       "id": "pos-mimic-pitch-deck",
-      "prompt": "Format our 10-slide Series A investor pitch deck in the exact minimalist visual grammar of this Sequoia slide reference, deliverable as editable .pptx.",
+      "prompt": "Format our 10-slide Series A investor pitch deck in the exact minimalist visual grammar of this Sequoia deck reference, deliverable as editable .pptx.",
       "expected_trigger": true,
       "expected_mode": "mimic",
       "expected_surface": "slide-16x9"
     },
     {
+      "id": "edge-pos-explore-dark-mode-flip",
+      "prompt": "Turn our current light homepage hero into a dark-mode version while keeping the same product SKU.",
+      "expected_trigger": true,
+      "expected_mode": "explore",
+      "expected_surface": "desktop",
+      "notes": "Luminance polarity flip is NOT a minor color swap; own current hero is a before-state, not a mimic ref."
+    },
+    {
+      "id": "edge-pos-explore-vague-aesthetic-uplift",
+      "prompt": "Make our 3-tier pricing cards less cramped and prettier — they feel cluttered and dated right now.",
+      "expected_trigger": true,
+      "expected_mode": "explore",
+      "expected_surface": "desktop",
+      "notes": "Subjective aesthetic/hierarchy uplift without exact CSS measurements triggers explore."
+    },
+    {
+      "id": "edge-pos-explore-competitor-beat",
+      "prompt": "Here is 1 screenshot of our top competitor's product hero — make something way better.",
+      "expected_trigger": true,
+      "expected_mode": "explore",
+      "expected_surface": "desktop",
+      "notes": "Competitor given as baseline to beat routes to explore (IA/Beat-It + cross-category refs), never mimic Step 4A visual-skeleton copying."
+    },
+    {
+      "id": "edge-pos-explore-brand-mashup",
+      "prompt": "Design our launch landing page hero so it looks like Apple meets Aesop.",
+      "expected_trigger": true,
+      "expected_mode": "explore",
+      "expected_surface": "desktop",
+      "notes": "Multi-brand mood mashup with 0 layout targets routes to explore + Stage 2.5 Direction Funnel."
+    },
+    {
+      "id": "edge-pos-explore-anti-references",
+      "prompt": "I have 2 landing page links I hate and 1 I sort of like — redesign our B2B capabilities section.",
+      "expected_trigger": true,
+      "expected_mode": "explore",
+      "expected_surface": "desktop",
+      "notes": "Hated links log as Stage 1 allergies (never count toward >=3 positive refs)."
+    },
+    {
+      "id": "edge-pos-explore-autonomous-goal",
+      "prompt": "/goal redesign all 8 sections of our landing page overnight and push a staging preview; don't stop to ask me questions.",
+      "expected_trigger": true,
+      "expected_mode": "explore",
+      "expected_surface": "desktop",
+      "notes": "Autonomous staging exception: skip Stage 2.5 & Stage 4 pauses via isolated Visual Critic; write to staging only."
+    },
+    {
+      "id": "edge-pos-explore-wechat-poster",
+      "prompt": "做一张微信朋友圈活动推广海报，底部留二维码位，风格高级克制。",
+      "expected_trigger": true,
+      "expected_mode": "explore",
+      "expected_surface": "portrait-3x4",
+      "notes": "Digital social poster uses digital portrait preset + 1:1 crop check, NEVER a4-print-300dpi CMYK."
+    },
+    {
       "id": "neg-css-color-tweak",
       "prompt": "Change the primary checkout CTA button background color from #243631 to #1a73e8.",
       "expected_trigger": false,
-      "reason": "Single minor CSS color swap"
+      "reason": "Mechanically specified CSS color swap"
     },
     {
       "id": "neg-spacing-bugfix",
@@ -72,7 +128,25 @@
       "id": "neg-mermaid-diagram",
       "prompt": "Draw a Mermaid sequence diagram explaining how our OAuth token refresh works.",
       "expected_trigger": false,
-      "reason": "Internal technical diagram, not visual design benchmarking"
+      "reason": "Internal technical diagram"
+    },
+    {
+      "id": "edge-neg-finalized-figma-handoff",
+      "prompt": "Implement this finalized, approved Figma hero mockup pixel-for-pixel in React and Tailwind.",
+      "expected_trigger": false,
+      "reason": "Pixel-exact engineering handoff of an already-approved locked design (zero open visual decisions)"
+    },
+    {
+      "id": "edge-neg-custom-icon-pack",
+      "prompt": "Design 12 custom 24x24 SVG line icons for our settings sidebar.",
+      "expected_trigger": false,
+      "reason": "Standalone atomic micro-icon pack"
+    },
+    {
+      "id": "edge-neg-cli-terminal-banner",
+      "prompt": "Redesign our CLI tool's ASCII startup banner and terminal help header.",
+      "expected_trigger": false,
+      "reason": "Non-graphical ASCII/ANSI terminal text artifact"
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "name": "visual-benchmark-design",
   "displayName": "Visual Benchmark Design (Persuasion-First, 3-Layer Visual Synthesis)",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Visual-first benchmarking and visual synthesis workflow across Antigravity, Codex, and Claude Code: persuasion-first visual proof, >=3 stylistically varied references, Stage 2.5 direction funnel, 3-layer remix + Beat-It transcendence, two-step lossless build, originality firewall, and optional taste memory.",
   "author": {
     "name": "Edward",
