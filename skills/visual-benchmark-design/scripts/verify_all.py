@@ -75,6 +75,10 @@ def check_frontmatter_links_and_evals() -> None:
         "Do NOT use" in fm,
         "SKILL.md description must declare explicit negative triggers (Do NOT use ...)",
     )
+    assert_true(
+        "section_archetype" in raw,
+        "SKILL.md must enforce explicit section_archetype functional parity",
+    )
 
     plugin_json = REPO_ROOT / "plugin.json"
     if plugin_json.is_file():
@@ -669,7 +673,31 @@ def check_compositor_and_regressions() -> None:
             assert_true(len(json.loads(allow_rep.read_text(encoding="utf-8"))["html_audit"]["issues"]) >= 3,
                         "--allow-html-issues must still record issues in json report")
 
-            print(f"[PASS] Headless Chrome clean render, --render-only, --save-our-png, '#' path, ../assets, file:///, and B3/R2/X2/R9 audits verified ({chrome_bin})")
+            # v2.2.0 regression: narrow mobile 390x844 viewport MUST layout at true 390px (never macOS 500px clamp)
+            mob_html = tmp / "mobile_390.html"
+            mob_html.write_text(
+                "<!doctype html><html><head><style>"
+                "html,body{margin:0;width:100%;height:844px;background:#cc2222;overflow:hidden;}"
+                "@media (max-width: 400px){html,body{background:#188844;}}"
+                "</style></head><body><div style='width:390px;height:40px;'>Mobile 390</div></body></html>",
+                encoding="utf-8",
+            )
+            mob_out = tmp / "mobile_390.png"
+            mob_rep = tmp / "mobile_390.json"
+            res_mob = run_cli([
+                "--render-only", "--preset", "mobile",
+                "--html", str(mob_html), "--json-report", str(mob_rep), "--out", str(mob_out),
+            ])
+            assert_true(res_mob.returncode == 0 and mob_out.is_file(), f"Mobile 390px render failed: {res_mob.stderr}")
+            mob_data = json.loads(mob_rep.read_text(encoding="utf-8"))
+            assert_true(mob_data["html_audit"]["clientWidth"] == 390,
+                        f"Mobile 390px clamped to wrong clientWidth: {mob_data['html_audit']}")
+            with Image.open(mob_out) as mim:
+                assert_true(mim.size == (780, 1688), f"Expected 780x1688 @2x mobile render, got {mim.size}")
+                mpx = mim.getpixel((700, 400))
+                assert_true(mpx[1] > 110 and mpx[0] < 50, f"Mobile @media (max-width:400px) did not apply: {mpx}")
+
+            print(f"[PASS] Headless Chrome clean render, mobile 390px, --render-only, --save-our-png, '#' path, ../assets, file:///, and B3/R2/X2/R9 audits verified ({chrome_bin})")
         else:
             print("[SKIP] Headless Chrome/Chromium not installed on this runner")
 

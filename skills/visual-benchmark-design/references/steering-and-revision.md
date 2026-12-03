@@ -48,6 +48,7 @@ Write a compact `benchmark_run.json` inside the working artifact/scratch directo
   "mode": "explore",
   "scope": "single-frame",
   "surface": "desktop",
+  "section_archetype": "transactional-hardware-buy-box-pdp",
   "transfer_contract": "brand-strict",
   "persuasion_core": {
     "audience_state": "Skeptical B2B wholesale buyer evaluating hardware reliability",

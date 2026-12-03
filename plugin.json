@@ -1,8 +1,8 @@
 {
   "name": "visual-benchmark-design",
   "displayName": "Visual Benchmark Design (Persuasion-First, 3-Layer Visual Synthesis)",
-  "version": "2.1.0",
-  "description": "Visual-first benchmarking and visual synthesis workflow across Antigravity, Codex, and Claude Code: persuasion-first visual proof, >=3 stylistically varied references, Stage 2.5 direction funnel, 3-layer remix + Beat-It transcendence, two-step lossless build, originality firewall, and optional taste memory.",
+  "version": "2.2.0",
+  "description": "Visual-first benchmarking and visual synthesis workflow across Antigravity, Codex, and Claude Code: persuasion-first visual proof, >=3 strictly same-section varied references, direct-to-render Stage 4 approval gallery, 3-layer remix + Beat-It transcendence, two-step lossless build, originality firewall, and optional taste memory.",
   "author": {
     "name": "Edward",
     "url": "https://github.com/edwardxuuu-precious"
@@ -10,7 +10,7 @@
   "homepage": "https://github.com/edwardxuuu-precious/visual-benchmark-design-skill",
   "repository": "https://github.com/edwardxuuu-precious/visual-benchmark-design-skill",
   "suggestedPrompts": [
-    "Use visual-benchmark-design in explore mode to scout >=3 varied benchmarks, show a Stage 2.5 direction board, and build our winning landing page section",
+    "Use visual-benchmark-design in explore mode to scout >=3 strictly same-section benchmarks and directly render 3 winning landing page section candidates for my review",
     "Use visual-benchmark-design in mimic mode starting from these 2 Xiaohongshu covers (top up to >=3 varied refs) to design a 6-card 3:4 carousel",
     "Use visual-benchmark-design to benchmark >=3 hardware brands and produce a pixel-locked Amazon main image plus seamless A+ gallery"
   ]

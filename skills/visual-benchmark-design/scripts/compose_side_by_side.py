@@ -393,6 +393,8 @@ def render_html(
     token = secrets.token_urlsafe(12)
     fs_prefix = f"/__vbd_{token}_fs"
     audit_path = f"/__vbd_{token}_audit"
+    wrap_path = f"/__vbd_{token}_wrap"
+    use_narrow_iframe = width < 520
     norm_posix = "/" + resolved_html.as_posix().lstrip("/")
     entry_url_path = fs_prefix + urllib.parse.quote(norm_posix, safe="/")
 
@@ -428,6 +430,22 @@ def render_html(
 
         def do_GET(self) -> None:
             clean_path = self.path.split("?", 1)[0].split("#", 1)[0]
+            if use_narrow_iframe and clean_path == wrap_path:
+                # macOS Chrome --headless=new clamps top-level window layout to >=500px;
+                # wrapping narrow mobile viewports inside an exact-sized iframe guarantees true CSS viewport & @media fidelity.
+                wrap_html = (
+                    "<!doctype html><html><body style='margin:0;padding:0;overflow:hidden;background:#fff;'>"
+                    f"<iframe src='{entry_url_path}' scrolling='no' "
+                    f"style='border:0;display:block;width:{width}px;height:{height}px;'></iframe>"
+                    "</body></html>"
+                ).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(wrap_html)))
+                self.end_headers()
+                self.wfile.write(wrap_html)
+                return
+
             if clean_path == entry_url_path:
                 audit_url = f"http://127.0.0.1:{state['port']}{audit_path}"
                 injected, explicit = inject_audit_and_rewrite_uris(raw_html, fs_prefix, audit_url)
@@ -509,7 +527,8 @@ def render_html(
             cmd.append(f"--force-device-scale-factor={dpr:g}")
         if os.environ.get("CI") or (hasattr(os, "geteuid") and os.geteuid() == 0):
             cmd.append("--no-sandbox")
-        cmd.append(f"http://127.0.0.1:{port}{entry_url_path}")
+        target_url_path = wrap_path if use_narrow_iframe else entry_url_path
+        cmd.append(f"http://127.0.0.1:{port}{target_url_path}")
 
         try:
             res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)

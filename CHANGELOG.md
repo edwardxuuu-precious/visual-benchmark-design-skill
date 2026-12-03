@@ -2,6 +2,15 @@
 
 All notable changes to `visual-benchmark-design` are documented in this file.
 
+## [2.2.0] - 2026-12-03
+
+### Changed (Real-World Live Test Upgrades)
+- **Direct-to-Render Stage 4 Approval Gallery (No Forced Raw-Ref Pause):** Removed the default Stage 2.5 human pause on raw other-brand screenshots. The workflow now synthesizes `2–3` distinct directions / 3-layer remix recipes internally and directly builds, audits, and blind-critiques **actual rendered candidates of the user's own section**, presenting our rendered candidates first (`--ref-board` of our options + `REF | OUR` comparison sheet) at the single Stage 4 approval gate. Raw reference preview pauses are now opt-in only.
+- **Strict Same-Section Functional Parity Gate (Stage 1 & Stage 2):** Required declaring the exact `section_archetype` and functional UI slots in Stage 1 and hard-rejecting category mismatches in Stage 2 (e.g., never mixing brand editorial overview heroes or manifestos into a transactional Hardware Buy-Box PDP reference set). Added Law #1 in `sourcing-playbook.md`, a Bad-vs-Good calibration row in `calibration-examples.md`, and `section_archetype` in `benchmark_run.json`.
+
+### Fixed
+- **macOS Chrome Headless Narrow Mobile (`390×844`) Viewport Clipping (`compose_side_by_side.py`):** Wrapped viewports `< 520px` wide in an exact-sized local loopback `<iframe>` so macOS Chrome `--headless=new` no longer clamps layout to `500px` and crops `110px` off the right edge; true `clientWidth === 390` and `@media (max-width: 400px)` triggers are now verified in `verify_all.py`.
+
 ## [2.1.0] - 2026-12-03
 
 ### Hardened via 10-Round Adversarial Training & Multi-Model Red-Team Audit
