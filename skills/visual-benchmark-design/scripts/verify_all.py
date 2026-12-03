@@ -245,6 +245,30 @@ def check_compositor_and_regressions() -> None:
         assert_true(res.returncode == 0, f"Upscale run failed: {res.stderr}")
         assert_true("Low-resolution upscale" in res.stderr, f"Expected upscale warning, got: {res.stderr}")
 
+        # --ref-board Stage 2.5 Direction Funnel (3-up 1 row & 5-up 3x2 grid with CJK labels)
+        rb3_out = tmp / "ref_board_3.png"
+        res = run_cli([
+            "--ref-board",
+            "--inputs", str(ref_34), str(our_34), str(ref_34),
+            "--labels", "REF A | 暗底工业风", "REF B | 暖纸编辑风", "REF C | 强对比微距",
+            "--title", "Stage 2.5 方向筛选板 — 请挑选 1-2 个方向或拼装方案",
+            "--out", str(rb3_out),
+        ])
+        assert_true(res.returncode == 0 and rb3_out.is_file(), f"--ref-board 3-up failed: {res.stderr}")
+        with Image.open(rb3_out) as im:
+            # 3 cols * 560 + 4 * 22 = 1768
+            assert_true(im.width == 1768, f"Expected 3-up ref-board width 1768, got {im.width}")
+
+        rb5_out = tmp / "ref_board_5.png"
+        res = run_cli([
+            "--ref-board",
+            "--inputs", str(ref_desk), str(our_desk), str(ref_desk), str(our_desk), str(ref_desk),
+            "--out", str(rb5_out),
+        ])
+        assert_true(res.returncode == 0 and rb5_out.is_file(), f"--ref-board 5-up failed: {res.stderr}")
+        with Image.open(rb5_out) as im:
+            assert_true(im.width == 1768, f"Expected 5-up 3-col ref-board width 1768, got {im.width}")
+
         # --series-strip and --vertical-stitch and auto-grid --contact-sheet
         series_out = tmp / "series.png"
         res = run_cli([

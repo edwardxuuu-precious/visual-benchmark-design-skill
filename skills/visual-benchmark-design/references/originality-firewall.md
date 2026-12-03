@@ -18,10 +18,12 @@ Never copy raw competitor hex codes or pixel dimensions blindly, and never dump 
 - `Ref #FF4500 (3% high-chroma accent on #0A0A0A)` -> `Our #2ED47A (3% luminance-calibrated brand accent on #0B0F0E)`
 - `Ref 76px / 16px (4.75x display jump, -0.035em tracking)` -> `Our Licensed Display 72px / 15px (4.8x jump, -0.035em tracking)`
 
-## 2. Cross-Category Reference Quota (Stage 2 Gate)
+## 2. Cross-Category Reference Quota & 3-Layer Remix Advantage (Stage 2 Gate)
 
-- In `explore` mode, include **at most 1 direct category competitor** in a 5-benchmark set (**0 direct competitors** for packaging dielines or core brand identity).
-- At least **3 of 5 benchmarks** (or `>=2 of 3` in a 3-archetype explore pass) must come from **unrelated industries** (industrial hardware, architecture/editorial magazines, luxury fragrance, fintech, consumer electronics, hospitality).
+- Require **at least 3 stylistically varied references** solving the same visual job so you extract reusable grammar rather than cloning one layout.
+- Prefer **3-Layer Decomposed Remix** (borrowing Skeleton, Lighting/Material, and Typography tension from *different* sources) in `explore` mode — multi-source structural recombination mathematically eliminates single-source trade-dress collision.
+- In `explore` mode, include **at most 1 direct category competitor** in a 3–5 benchmark set (**0 direct competitors** for packaging dielines or core brand identity).
+- At least **2 of 3** (or **3 of 5**) benchmarks must come from **unrelated industries** (industrial hardware, architecture/editorial magazines, luxury fragrance, fintech, consumer electronics, hospitality).
 - A direct competitor benchmark may inform **functional information architecture only** (spec order, buyer proof types), never palette, prop staging, or distinctive graphic containers.
 
 ## 3. Transferable Mechanics vs. Protected Expression

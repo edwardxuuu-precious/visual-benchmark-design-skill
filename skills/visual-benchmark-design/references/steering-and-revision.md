@@ -38,9 +38,9 @@ Never re-roll an entire candidate or multi-frame series when the user only asked
    ```
 3. **Hybrid Reconciliation Gate:** When the user picks a hybrid (*"Option B lighting + Option A typography + Option C selector"*), render **1 reconciled Hybrid PNG** and inspect it via `read_file` before Stage 5 production code or final export. Never splice unseen combinations straight into live code.
 
-## 3. Lightweight Run Manifest (`benchmark_run.json`)
+## 3. Lightweight Run Manifest (`benchmark_run.json`) & Taste Memory (`taste_log.jsonl`)
 
-Write a compact `benchmark_run.json` inside the working artifact/scratch directory at Stage 1 and update it at each stage. This preserves ground truth, chosen hybrids, and revision lessons across long sessions or context compactions:
+Write a compact `benchmark_run.json` inside the working artifact/scratch directory at Stage 1 and update it at each stage. This preserves persuasion goals, chosen 3-layer remix recipes, Beat-It upgrades, and surgical locks across long sessions:
 
 ```json
 {
@@ -49,17 +49,24 @@ Write a compact `benchmark_run.json` inside the working artifact/scratch directo
   "scope": "single-frame",
   "surface": "desktop",
   "transfer_contract": "brand-strict",
-  "visual_job": "Communicate 3-voltage ceramic control in 1 second without clutter",
+  "persuasion_core": {
+    "audience_state": "Skeptical B2B wholesale buyer evaluating hardware reliability",
+    "belief_shift": "Generic OEM vape -> Precision ceramic engineering with 3-voltage control",
+    "visual_proof": "Studio hardware monolith with glowing LED mode states + whisper-quiet spec bar"
+  },
   "available_sku_angles": ["front_0deg", "three_quarter_left"],
   "benchmarks": [
     {"id": "ref_a", "source": "https://example.com", "archetype": "dark-monolith", "path": "refs/ref_a.png", "cross_category": true}
   ],
+  "selected_recipes": [
+    {"option": "A", "skeleton_ref": "ref_b", "lighting_ref": "ref_a", "voice": "brand-grotesk", "beat_it_target": "Surface 3-voltage specs cleanly without extra clicks", "visual_hypothesis": "Dark monolith + inline spec bar improves B2B sample inquiries"}
+  ],
   "candidates": [
-    {"option": "A", "ref_id": "ref_a", "asset_track": "B", "our_png": "renders/opt_a.png", "pair_board": "boards/pair_a.png", "critic_rounds": 1, "status": "pass"}
+    {"option": "A", "asset_track": "B", "our_png": "renders/opt_a.png", "pair_board": "boards/pair_a.png", "critic_rounds": 1, "status": "pass"}
   ],
   "decision": {
-    "winner": "Option B + Option A eyebrow typography",
-    "locked_elements": ["Option B studio lighting plate", "Brand forest-dark palette"],
+    "winner": "Option A",
+    "locked_elements": ["Option A dark rim-lit hardware plate", "Brand dark palette"],
     "mutated_elements": ["Eyebrow spacing +0.14em"]
   },
   "retro": {
@@ -68,3 +75,13 @@ Write a compact `benchmark_run.json` inside the working artifact/scratch directo
   }
 }
 ```
+
+### Optional Cross-Session Taste & Outcome Memory (`.visual-benchmark/taste_log.jsonl`)
+
+When working inside a persistent project workspace, read `.visual-benchmark/taste_log.jsonl` in Stage 1 (if it exists) and append **1 compact JSON line** at Stage 5. Keep it zero-setup and optional:
+
+```json
+{"date":"2026-12-03","surface":"desktop","approved_traits":["pitch-black studio restraint","quiet hairline tabular specs","high display-to-body jump"],"rejected_traits":["glowing neon borders","pill-badge clutter"],"proven_archetype":"dark-monolith + inline spec rail","visual_hypothesis":"Higher perceived engineering authority for B2B buyers","real_world_outcome":"pending"}
+```
+
+When real CTR, conversion, or audience feedback comes back later, update `real_world_outcome` (for example `"XHS CTR 9.4%, top quartile"` or `"low clicks — too quiet for feed"`) so future runs double down on visually effective winners rather than pretty designs that underperform.

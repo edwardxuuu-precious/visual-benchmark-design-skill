@@ -2,32 +2,34 @@
 
 All notable changes to `visual-benchmark-design` are documented in this file.
 
+## [2.0.0] - 2026-12-03
+
+### Changed (Conceptual Framework Overhaul)
+- **Persuasion Core before visual form (Stage 1):** Lock audience state, belief shift (`Old Doubt -> New Belief`), and concrete visual proof object before scouting references.
+- **Minimum 3 stylistically varied references floor:** Even in `mimic` mode when a user provides 1–2 references, automatically top up to `>= 3` strong same-job references with slight stylistic variation (unless one exact template is explicitly locked).
+- **Double-Diamond Direction Funnel (Stage 2.5):** Added `--ref-board` in `compose_side_by_side.py` to present `3–5` varied references plus proposed 3-layer remix recipes so the user cuts to `1–2` winning directions *before* heavy asset generation and polish.
+- **3-Layer Decomposed Remix + Beat-It Transcendence (Stage 3):** Reorganized visual DNA into three orthogonal remixable layers (Skeleton & Info Architecture, Lighting/Backdrop/Material, Typography & Brand Voice) and added a mandatory **Beat-It** critique naming one benchmark flaw our version deliberately improves.
+- **Two-Step Lossless Build (Stage 4):** Added Step 4A (parameterized skeleton fidelity pass) -> Step 4B (100% brand transmutation & Beat-It injection) to eliminate prose-compression drift into generic AI templates.
+- **Optional Cross-Session Taste & Outcome Memory (Stage 1 & Stage 5):** Added zero-setup `.visual-benchmark/taste_log.jsonl` precedent logging (`approved_traits`, `rejected_traits`, `proven_archetype`, `visual_hypothesis`, `real_world_outcome`) alongside updated `benchmark_run.json`.
+
+### Added
+- `compose_side_by_side.py --ref-board` with `--labels` and smart 3-up / 2×2 / 3×2 grid layout, plus 3-up and 5-up regression tests in `verify_all.py`.
+- Layer 2.5 in `references/calibration-examples.md` illustrating Bad-vs-Good 3-Layer Remix recipes and Beat-It critiques.
+
 ## [1.1.1] - 2026-12-03
 
 ### Added
-- Added `references/sourcing-playbook.md` (linked from `SKILL.md` Stage 2 and `references/surfaces.md`): concrete per-platform benchmark sources, tool routing (live web directories, `xiaohongshu` MCP, official YouTube CDN, Meta Ad Library / TikTok Creative Center, DTC / Amazon, `apps.apple.com`, Deck archives, `The Dieline` / `BP&O` / `Fonts In Use`), winner-selection filters, anti-bot fallbacks, and the 3 universal sourcing laws.
+- Added `references/sourcing-playbook.md` with per-platform benchmark sources, tool routing (`xiaohongshu` MCP, live web directories, YouTube CDN, Meta Ad Library, DTC/Amazon, `apps.apple.com`, Deck archives, `The Dieline` / `Fonts In Use`), winner filters, and 3 universal sourcing laws.
 
 ## [1.1.0] - 2026-12-03
 
 ### Added
-- **2-Mode Router + Scope Exclusion Gate** in `SKILL.md` (`<= 12 KB` anti-bloat cap): explicit negative triggers for micro-edits, `mimic` mode for 1–3 user-supplied references, `explore` mode for 3–5 cross-category archetypes, and the 3-Frame System Anchor Strip rule for multi-frame series.
-- **Four new progressive-disclosure reference playbooks:**
-  - `references/calibration-examples.md`: 3-layer positive/negative examples (trigger boundaries, Stage 3 quantified DNA vs. vague prose, and 8 named Stage 4 uncanny-valley anti-patterns).
-  - `references/originality-firewall.md`: `brand-strict | brand-stretch | master-study` Token Transfer Contract, cross-category reference quota, clean-room prompting, and the 2-Second Brand Blindfold Test.
-  - `references/asset-compositing.md`: Stage 1 SKU angle-coverage audit, Track A pixel-locked composite vs. Track B grounded relight, visible-fact prompt formula, anti-negative-space trap, vector/chart rules, and commercial CJK font/orphan rules.
-  - `references/steering-and-revision.md`: 10-phrase human steering dictionary, `LOCKED`/`MUTATED` surgical revision protocol with Before/After delta boards, Stage 4.5 hybrid gate, and `benchmark_run.json` run manifest schema.
-- **Golden trigger evaluation fixture:** `evals/trigger_cases.json` covering positive `mimic`, positive `explore`, and negative exclusion prompts.
-- **New `compose_side_by_side.py` capabilities:**
-  - Un-conflated presets: `youtube-thumb` (`1280×720`), `slide-16x9` (`1920×1080`), `amazon-main` (`1080×1080`), `aplus-hero` (`1464×600`), `aplus-banner` (`1464×300`), `aplus-std` (`970×600`), `a4-print-300dpi` (`2480×3508`), and `a4-preview` (`1240×1754`).
-  - `--save-our-png`, `--json-report`, `--strict-aspect` (3% threshold), low-res upscale warning (`>1.5x`), `--safe-zone {xhs,youtube,story,print-bleed}`, `--diagnostic` (squint blur + luminance grayscale + 180px dark / 240px light real-scale thumbnails), `--series-strip`, `--vertical-stitch`, and `--cols auto` smart contact sheets.
+- 2-Mode Router (`mimic` / `explore`) + Scope Exclusion Gate (`SKILL.md <= 12.5 KB`).
+- Progressive-disclosure references: `calibration-examples.md`, `originality-firewall.md`, `asset-compositing.md`, `steering-and-revision.md`, and `evals/trigger_cases.json`.
+- `compose_side_by_side.py` upgrades: un-conflated presets (`youtube-thumb`, `slide-16x9`, `amazon-main`, `aplus-*`, `a4-print-300dpi`), `--save-our-png`, `--json-report`, `--strict-aspect`, `--safe-zone`, `--diagnostic`, `--series-strip`, `--vertical-stitch`, and `--cols auto`.
 
 ### Fixed
-- **B1 (`compose_side_by_side.py`):** Removed independent `max(240, ...)` panel clamping that distorted wide banners (such as `1464×300` Amazon A+ strips).
-- **B2 (`compose_side_by_side.py`):** Added `ImageOps.exif_transpose()` and `RGBA`/`LA` matte pre-compositing so transparent cutouts never turn into solid black boxes and rotated smartphone photos orient upright.
-- **B3 (`compose_side_by_side.py`):** Replaced bare `file://` headless Chrome screenshots with an ephemeral local `127.0.0.1` HTTP server plus deterministic DOM preflight audit catching broken `<img>` tags, failed `@font-face` loads, missing primary fonts (via dual-baseline Canvas measurement), and viewport overflow, while cleanly supporting `#` and spaces in filenames.
-- **B4 (`compose_side_by_side.py` & `surfaces.md`):** Preserved full-resolution HTML renders via `--save-our-png` and fixed print preset resolution to `300 DPI` (`2480×3508`).
-- **B5 (`compose_side_by_side.py`):** Replaced asymmetric hardcoded green board headers with symmetric, luminance-matched achromatic neutral chrome.
-- **Regression tests (`verify_all.py`):** Added deterministic regression tests covering B1–B5, strict 3% aspect mismatch, low-res upscale warnings, all safe zones, diagnostics, series strip, vertical stitch, auto-grid contact sheets, `SKILL.md <= 12.5 KB` budget, and `evals/trigger_cases.json`.
+- B1–B5 regressions in `compose_side_by_side.py` (wide-banner `240px` distortion, RGBA black-box corruption, EXIF orientation, silent Chrome broken-img/font/overflow failure, asymmetric green chrome) plus regression fixtures in `verify_all.py`.
 
 ## [1.0.0] - 2026-12-03
 

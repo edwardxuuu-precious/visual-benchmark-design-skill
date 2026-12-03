@@ -2,9 +2,16 @@
 
 Use Part 1 in Stage 3 to extract concrete visual mechanics instead of vague adjectives ("clean", "modern", "premium"). Use Part 2 in Stage 4 to audit every adaptation before presenting to the user.
 
-## Part 1. Seven universal visual DNA axes (Stage 3)
+## Part 1. Three orthogonal layers mapped to seven DNA axes (Stage 3)
 
-Record measurable facts for each admitted benchmark:
+Decompose every benchmark into **three remixable layers** (so you can borrow Skeleton from Ref A, Lighting from Ref B, and Typography tension from Ref C) backed by concrete measurable facts:
+
+- **Layer 1 — Skeleton & Information Architecture:** Axes 3, 4, 6, 7 (grid rails, whitespace `%`, subject footprint `%`, copy/chrome budget, context & series resilience).
+- **Layer 2 — Lighting, Backdrop & Material Physics:** Axes 1 and 5 (luminance polarity, neutral temperature, studio light direction, shadow grounding, depth grammar).
+- **Layer 3 — Typography & Brand Voice:** Axes 1 (accent ratio) and 2 (typeface pairing, `H1:Body` scale jump, tracking/leading, CJK harmony).
+- **Plus Mandatory Transcendence ("Beat-It") Critique:** Name 1 real flaw or outdated compromise in the benchmark(s) and specify the exact upgrade our version introduces.
+
+Record measurable facts across the seven axes:
 
 ### 1. Backdrop and color architecture
 - **Polarity and luminance floor:** Exact ground hex and key class (OLED void `#000000`, lifted charcoal `#0C0E11`, warm paper `#F4F0E8`, gallery neutral `#F3F5F4`, pure white `#FFFFFF`, or saturated color block).
@@ -55,7 +62,7 @@ Record measurable facts for each admitted benchmark:
 
 Run deterministic `compose_side_by_side.py` checks first (broken images, missing fonts, overflow, aspect delta, low-res upscale), then inspect every rendered PNG via `read_file` against all 7 gates:
 
-1. **Craft parity gate:** Does our candidate match the benchmark's clarity, focal weight, restraint, and typography tension (check `--diagnostic` squint blur and grayscale rows)?
+1. **Craft parity & Beat-It gate:** Does our candidate match the chosen layer references' clarity, focal weight, restraint, and typography tension (check `--diagnostic` squint blur and grayscale rows) *and* visibly deliver the declared Stage 3 Beat-It upgrade?
 2. **2-second Brand Blindfold Test (Originality Firewall):** Mask logos and brand names on both sides. If a hurried viewer would confuse them as the same brand or product line (especially when Left is a category competitor), **FAIL** and enforce `>=3` orthogonal differentiators from [originality-firewall.md](./originality-firewall.md).
 3. **SKU and asset authenticity gate:** Verify 100% product geometry, accurate proportions, crisp wordmarks, matched lighting polarity, and zero sticker halos or hallucinated hardware details.
 4. **Typography and font truth gate:** Confirm declared licensed fonts actually painted (zero silent serif/Times fallback, zero faux-bold muddiness, zero CJK trailing orphans, zero clipped lines).

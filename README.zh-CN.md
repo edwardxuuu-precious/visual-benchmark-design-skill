@@ -3,117 +3,76 @@
 [English](./README.md) | 简体中文
 
 [![CI](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-1.1.1-blue)
+![Version](https://img.shields.io/badge/version-2.0.0-blue)
 ![Python](https://img.shields.io/badge/python-%3E%3D3.9-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
-一套面向**全品类高质感视觉对标与模仿设计**的 Agent Skill，覆盖网站模块、落地页、Web 与移动端 App UI、产品摄影、电商主图与亚马逊 A+、广告创意、海报、社媒封面与多图轮播（小红书、YouTube 缩略图、Instagram）、融资 Pitch Deck、印刷包装与品牌视觉系统。
+一套面向**全品类高质感视觉对标、结构模仿与品牌再创作**的 Agent Skill，原生支持 **Google Antigravity**、**OpenAI Codex** 与 **Claude Code**，覆盖官网模块、落地页、Web/移动端 App UI、产品摄影、电商主图与亚马逊 A+、信息流广告、海报、小红书 3:4 轮播、YouTube 缩略图、可编辑 `.pptx` Pitch Deck、印刷包装与品牌视觉系统。
 
-原生支持 **Google Antigravity**、**OpenAI Codex** 与 **Claude Code**。
+## `v2.0` 核心思路框架
+
+1. **先定说服点，再看长相**：找图前先定死“谁在看、要打消什么顾虑、靠哪一件具象视觉证明物让人买单”，按说服机制而非板块名字找参考。
+2. **保底 3 张风格微异的优质参考**：单张参考容易看偏，连 `mimic` 模式你只丢 1–2 张图时，也会自动补齐到至少 3 张同任务、风格略有差异的标杆图，既看清规律又方便拆解混搭。
+3. **双钻低成本方向漏斗（`--ref-board`）**：先用 1 张快速参考方向板让你花 10 秒从 3–5 个方向（或“A 的光影 + B 的排版 + 品牌字体”三层拼装配方）里砍出 1–2 个胜出方向，再把重算力全砸在精修上，绝不白干 4 份废稿。
+4. **三层拆解混搭 + 挑刺反超**：把参考拆成**骨架布局 / 光影材质 / 字体符号**三层按需混搭，同时强制挑出原对标的一个毛病并明确我方在哪一点反超它。
+5. **两步无损落地**：先立住精确比例的参数化骨架，再 100% 置换我方真产品、授权字体、合规文案与原创分化要素，告别“文字拆解像大师、动手画回默认模板”。
+6. **可选审美与结果记忆**：工作区存在 `.visual-benchmark/taste_log.jsonl` 时自动读取你的偏好与忌口，交付后追加 1 行判例与视觉假设（支持后续回填真实点击率/转化结果），越用越懂你。
 
 ## 极简双模式 + 排除门禁
 
-- **排除门禁（不触发）**：单个按钮改色、8px 错位修复、文案/日期微调、已有成图批量裁切转 WebP、内部 Mermaid 架构图，或在已有锁定模板内新增同款项。
-- **模式 1 — 定向模仿（`mimic`）**：用户已自带 1–3 张明确参考图或点名具体风格。跳过大范围发散抓图，直接产出 2–3 套校准变体（如严格结构迁移 vs 品牌平衡转译），只在 Stage 4 停一次确认。
-- **模式 2 — 对标探索（`explore`，默认）**：0 到 1 或无固定参考的重做。按跨品类配额采集 3–5 个差异化视觉原型，跑脚本确定性校验 + 隔离视觉评审（最多 2 轮），在 Stage 4 给出总览对比板和决策表硬停拍板。
-- **多帧系列规则**：小红书轮播、Pitch Deck、多模块落地页与亚马逊 A+ 长图均先锁定 **3 帧系统锚点条**（封面 + 核心内容 + 收尾），确认主网格轨线后再无额外抓图地铺开剩余帧。
+- **排除门禁（不触发）**：单按钮改色、8px 错位修复、文案/日期微调、成图批量裁切转 WebP、内部 Mermaid 流程图，或在锁定模板内加同款项。
+- **模式 1 — 定向模仿（`mimic`）**：用户提供目标参考（1–2 张时默认补齐至 `>=3` 张同任务微异参考，除非明确锁死单模板），产出 2 套校准变体并在 Stage 4 审批。
+- **模式 2 — 对标探索（`explore`，默认）**：按跨品类配额采 3–5 张差异化标杆 -> **Stage 2.5 `--ref-board` 方向快筛**（3–5 砍到 1–2 个方向或三层混搭配方）-> 两步无损精做 + Chrome/Pillow 确定性硬检 + 隔离视觉评审（`<=2` 轮）-> Stage 4 对比板硬停拍板。
+- **多帧系列规则**：小红书轮播、Pitch Deck、多模块落地页与亚马逊 A+ 均先锁定 **3 帧系统锚点条**，再按主网格轨线无额外抓图地铺开剩余帧。
 
-## 五阶段工作流
+## 模块化文档结构（`SKILL.md <= 12.5 KB`）
 
-```text
-Stage 1 锁定基线     -> 视觉任务、模式(mimic/explore)、媒介画幅预设、实拍机位盘点、Token 迁移合同
-Stage 2 获取对标     -> 1-3 张自带参考(mimic) 或 3-5 个跨品类原型(explore) + 准入门禁 + 可选 2.5 缩略条
-Stage 3 七轴灵魂拆解 -> 量化色板比例、排版微工艺、网格留白、主体尺度、光影物理、克制度与场景韧性
-Stage 4 适配与门禁   -> 双轨素材准备 -> 真画幅/原生早渲 -> Chrome/Pillow硬检 + 隔离评审(<=2轮) -> 硬停审批
-Stage 4.5 局部手术   -> 10 条口语微调翻译词典 + LOCKED/MUTATED 锁区修改 + 前后对比板/混搭核验板
-Stage 5 原生落地验收 -> 按选定方向原生交付（.pptx / 300 DPI 印刷 PDF / 网页 staging）并实景核验
-```
-
-## 模块化文档结构（主文件 `< 12 KB`）
-
-- [SKILL.md](./skills/visual-benchmark-design/SKILL.md)：主路由、7 条硬规则与 5 阶段门禁索引。
-- [references/surfaces.md](./skills/visual-benchmark-design/references/surfaces.md)：拆分后的媒介画幅合同（`desktop`、`mobile`、`youtube-thumb`、`slide-16x9` 原生 `.pptx`、`portrait-3x4`、`amazon-main`、`aplus-hero`/`aplus-banner`、`a4-print-300dpi`）、封闭平台降级策略与多帧母版轨线蓝图。
-- [references/sourcing-playbook.md](./skills/visual-benchmark-design/references/sourcing-playbook.md)：分平台寻标路由表与赢家筛选标准（网页、小红书 MCP、YouTube CDN、Meta/TikTok 广告库、独立站与亚马逊、App Store、Pitch Deck、The Dieline/Fonts In Use 印刷包装）及 3 条通用寻标铁律。
-- [references/soul-rubric.md](./skills/visual-benchmark-design/references/soul-rubric.md)：7 轴视觉 DNA 拆解框架、分领域工艺模块、7 道 QA 门禁与上限 2 轮隔离评审协议。
-- [references/calibration-examples.md](./skills/visual-benchmark-design/references/calibration-examples.md)：三层正反例（触发边界、Stage 3 量化 vs 空话示例、Stage 4 八大恐怖谷模仿反例）。
-- [references/originality-firewall.md](./skills/visual-benchmark-design/references/originality-firewall.md)：`brand-strict | brand-stretch | master-study` 品牌仲裁合同、跨品类配额、净室提示词与 **2 秒品牌蒙眼防混淆测试**。
-- [references/asset-compositing.md](./skills/visual-benchmark-design/references/asset-compositing.md)：实拍机位覆盖盘点、轨道 A 几何锁死合成 vs 轨道 B 锚定重打光、可见事实公式、禁用“留白给文字”陷阱、矢量图表规范与商用中文字体/防孤字规则。
-- [references/steering-and-revision.md](./skills/visual-benchmark-design/references/steering-and-revision.md)：10 条人类模糊反馈翻译词典、`LOCKED`/`MUTATED` 锁区局部修改协议与 `benchmark_run.json` 运行清单。
+- [SKILL.md](./skills/visual-benchmark-design/SKILL.md)：双模式路由、7 条硬规则与 5 阶段门禁骨架。
+- [references/sourcing-playbook.md](./skills/visual-benchmark-design/references/sourcing-playbook.md)：8 大平台寻标路由表（官网、`xiaohongshu` MCP、YouTube CDN、Meta 广告库、独立站/亚马逊、App Store、Pitch Deck、`The Dieline` / `Fonts In Use`）与赢家筛法。
+- [references/surfaces.md](./skills/visual-benchmark-design/references/surfaces.md)：细分媒介画幅合同、原生早渲规范（`.pptx`、300 DPI 印刷）与多帧母版轨线蓝图。
+- [references/soul-rubric.md](./skills/visual-benchmark-design/references/soul-rubric.md)：三层拆解映射 7 轴视觉 DNA、分领域工艺模块、挑刺反超与 7 道 QA 门禁。
+- [references/calibration-examples.md](./skills/visual-benchmark-design/references/calibration-examples.md)：触发边界正反例、Stage 3 量化示例、三层混搭与反超示例、Stage 4 八大恐怖谷反例。
+- [references/originality-firewall.md](./skills/visual-benchmark-design/references/originality-firewall.md)：`brand-strict | brand-stretch | master-study` 仲裁、跨品类配额、多源混搭优势与 **2 秒品牌蒙眼防混淆测试**。
+- [references/asset-compositing.md](./skills/visual-benchmark-design/references/asset-compositing.md)：实拍机位盘点、双轨合成/重光协议、可见事实公式、矢量图表与商用 CJK 排版规则。
+- [references/steering-and-revision.md](./skills/visual-benchmark-design/references/steering-and-revision.md)：10 条口语微调词典、`LOCKED`/`MUTATED` 锁区手术、`benchmark_run.json` 与 `.visual-benchmark/taste_log.jsonl`。
 
 ## 快速开始
-
-### 1. 克隆并安装到三端
-
-推荐直接克隆到 `~/.gemini/config/plugins/visual-benchmark-design`，以后 `git pull` 即可原地更新 Antigravity，Codex 与 Claude Code 软链共用同一份源码：
 
 ```bash
 git clone https://github.com/edwardxuuu-precious/visual-benchmark-design-skill.git \
   ~/.gemini/config/plugins/visual-benchmark-design
 cd ~/.gemini/config/plugins/visual-benchmark-design
 
-# 安装到 Antigravity、Codex、Claude Code
+# 一键安装到 Antigravity、Codex、Claude Code
 ./install.sh --all
 
-# 仅预览变更
-./install.sh --dry-run --all
-
-# 若升级自旧版 section-benchmark-design，清理旧软链
-./install.sh --all --migrate-legacy
-
-# 卸载
-./install.sh --uninstall --all
-```
-
-### 2. 运行回归与自检套件
-
-依赖 Python 3.9+ 与 `Pillow`（`pip install pillow`），仅 `--html` 渲染与预检需要本机 Chrome/Chromium：
-
-```bash
+# 运行全量回归与自检套件（Python 3.9+ 与 Pillow）
 python3 skills/visual-benchmark-design/scripts/verify_all.py
 ```
 
-### 3. 合成对比板、诊断条与多帧拼接
+### 核心命令（`compose_side_by_side.py`）
 
 ```bash
-# 查看内置画幅预设
-python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py --list-presets
-
-# 网页模块：本地临时 HTTP 渲染 + 断图/缺字体/溢出硬校验 + 保留原生高分 PNG + 遥测 JSON
+# Stage 2.5：生成 3-5 张差异化参考的快速方向筛选板
 python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
-  --preset desktop \
-  --ref ref_a.png \
-  --html option_a.html \
-  --save-our-png renders/option_a_1440.png \
-  --json-report reports/option_a.json \
-  --ref-label "REF | 暗底工业立柱" \
-  --our-label "OUR ADAPTATION | 方案 A" \
-  --out boards/pair_A.png
+  --ref-board \
+  --inputs refs/ref_a.png refs/ref_b.png refs/ref_c.png \
+  --labels "REF A | 暗底工业风" "REF B | 暖纸编辑风" "REF C | 强对比微距" \
+  --title "Stage 2.5 方向筛选板 — 请挑选 1-2 个方向或拼装方案" \
+  --out boards/direction_board.png
 
-# 小红书 3:4 封面：叠小红书安全区红线 + 生成眯眼模糊/灰度/180px 信息流诊断条
+# Stage 4：渲染 HTML + 断图/真字体/溢出硬检 + 安全区红线 + 眯眼/灰度/180px 诊断条
 python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
   --preset portrait-3x4 \
   --safe-zone xhs \
-  --ref xhs_ref.png \
-  --our-png option_a.png \
+  --ref refs/ref_a.png \
+  --html option_a.html \
+  --save-our-png renders/option_a_full.png \
   --diagnostic boards/diag_A.png \
-  --ref-label "对标 | 编辑风封面" \
-  --our-label "适配 | 方案 A" \
+  --json-report reports/option_a.json \
+  --ref-label "对标 | 编辑风基准" \
+  --our-label "我方 | 混搭方案 A（排版反超版）" \
   --out boards/pair_A.png
-
-# 多图轮播 / Deck 3 帧系统锚点条对比
-python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
-  --series-strip \
-  --ref-inputs ref_1.png ref_2.png ref_3.png \
-  --our-inputs our_1.png our_2.png our_3.png \
-  --ref-label "对标 | 3 帧轮播" \
-  --our-label "我方 | 3 帧锚点条" \
-  --out boards/series_A.png
-
-# 亚马逊 A+ 零缝垂直拼接检查
-python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
-  --vertical-stitch \
-  --inputs module_1.png module_2.png module_3.png \
-  --out boards/aplus_stack.png
 ```
 
 ## 许可协议

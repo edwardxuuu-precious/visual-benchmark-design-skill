@@ -795,6 +795,74 @@ def compose_vertical_stitch(
     return (w, total_h)
 
 
+def compose_ref_board(
+    inputs: Sequence[str],
+    out_png: str,
+    labels: Optional[Sequence[str]] = None,
+    cols_spec: str = "auto",
+    title: Optional[str] = None,
+    cell_width: Optional[int] = None,
+    matte_rgb: Tuple[int, int, int] = (230, 230, 232),
+) -> Tuple[int, int]:
+    """Compose a compact Stage 2.5 Reference Direction Board (3-5 varied refs) for fast user selection."""
+    if not inputs:
+        raise ValueError("--ref-board requires at least one image in --inputs.")
+    loaded = [open_image_rgb(p, matte_rgb) for p in inputs]
+    n = len(loaded)
+
+    if cols_spec == "auto":
+        if n <= 3:
+            cols = n
+        elif n == 4:
+            cols = 2
+        else:
+            cols = 3
+    else:
+        cols = int(cols_spec)
+        if cols < 1:
+            raise ValueError("--cols must be >= 1 or 'auto'.")
+
+    cw = cell_width if cell_width else (560 if cols >= 3 else 720)
+    # Match cell height to median aspect ratio of inputs so cards align neatly without distortion
+    aspects = sorted(im.height / im.width for im in loaded)
+    med_aspect = aspects[len(aspects) // 2]
+    ch = max(240, min(840, int(round(cw * med_aspect))))
+
+    pad = 22
+    hdr_h = 44
+    title_h = 60 if title else 0
+    rows = (n + cols - 1) // cols
+
+    total_w = cols * cw + (cols + 1) * pad
+    total_h = title_h + rows * (hdr_h + ch) + (rows + 1) * pad
+
+    canvas = Image.new("RGB", (total_w, total_h), (232, 232, 236))
+    draw = ImageDraw.Draw(canvas)
+    hdr_font = load_font(18)
+
+    if title:
+        title_font = load_font(24)
+        draw_centered_header(draw, 0, 0, total_w, title_h, title, title_font, (34, 34, 38), (240, 240, 244))
+
+    for idx, im in enumerate(loaded):
+        r = idx // cols
+        c = idx % cols
+        x = pad + c * (cw + pad)
+        y = title_h + pad + r * (hdr_h + ch + pad)
+        default_lbl = f"REF {chr(65 + idx)}" if idx < 26 else f"REF {idx + 1}"
+        lbl = labels[idx] if (labels and idx < len(labels)) else default_lbl
+        draw_centered_header(draw, x, y, cw, hdr_h, lbl, hdr_font, (214, 214, 218), (28, 28, 30))
+        fitted = fit_image(im, cw, ch, "contain", matte_rgb)
+        draw.rectangle([x - 1, y + hdr_h - 1, x + cw, y + hdr_h + ch], outline=(184, 184, 190), width=1)
+        canvas.paste(fitted, (x, y + hdr_h))
+
+    out_dir = os.path.dirname(os.path.abspath(out_png))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+    canvas.save(out_png, "PNG", optimize=True)
+    return (total_w, total_h)
+
+
 def compose_contact_sheet(
     inputs: Sequence[str],
     out_png: str,
@@ -892,11 +960,13 @@ def build_parser() -> argparse.ArgumentParser:
         description="Render and compose true-aspect 1:1 visual benchmark boards and diagnostics."
     )
     ap.add_argument("--list-presets", action="store_true", help="Print built-in canvas presets and exit")
+    ap.add_argument("--ref-board", action="store_true", help="Compose a compact Stage 2.5 Reference Direction Board from 3-5 refs")
     ap.add_argument("--contact-sheet", action="store_true", help="Combine multiple boards into one overview PNG")
     ap.add_argument("--series-strip", action="store_true", help="Compare multi-frame REF strip vs OUR strip")
     ap.add_argument("--vertical-stitch", action="store_true", help="Stitch modules vertically with zero gap (Amazon A+ / scroll)")
 
-    ap.add_argument("--inputs", nargs="+", help="Input PNG paths for --contact-sheet or --vertical-stitch")
+    ap.add_argument("--inputs", nargs="+", help="Input PNG paths for --ref-board, --contact-sheet, or --vertical-stitch")
+    ap.add_argument("--labels", nargs="+", help="Optional per-card header labels for --ref-board")
     ap.add_argument("--ref-inputs", nargs="+", help="Reference sequence frames for --series-strip")
     ap.add_argument("--our-inputs", nargs="+", help="Adaptation sequence frames for --series-strip")
     ap.add_argument("--cols", default="auto", help="Column count for --contact-sheet ('auto' or integer)")
@@ -952,6 +1022,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         ap.error("--out is required.")
 
     matte_rgb = parse_hex_color(args.matte)
+
+    if args.ref_board:
+        if not args.inputs:
+            ap.error("--inputs is required with --ref-board.")
+        size = compose_ref_board(
+            inputs=args.inputs,
+            out_png=args.out,
+            labels=args.labels,
+            cols_spec=str(args.cols),
+            title=args.title,
+            cell_width=args.cell_width,
+            matte_rgb=matte_rgb,
+        )
+        print(f"Saved {args.out} ({size[0]}x{size[1]})")
+        return 0
 
     if args.contact_sheet:
         if not args.inputs:
