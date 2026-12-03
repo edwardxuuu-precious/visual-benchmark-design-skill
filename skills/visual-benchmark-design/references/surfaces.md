@@ -1,43 +1,48 @@
-# Visual Surfaces and Format Contracts
+# Visual Surfaces, Format Contracts, and Native Delivery Rules
 
-Pick the row that matches the deliverable in Stage 1. Use the matching preset in `scripts/compose_side_by_side.py` so benchmarks and adaptations share the same canvas proportions.
+Select the exact row matching the deliverable in Stage 1. Use the corresponding `--preset` and `--safe-zone` flags in `scripts/compose_side_by_side.py` so benchmarks and adaptations share identical proportions and platform guardrails.
 
 ## Surface matrix
 
-| Surface | Typical deliverables | Default preset (`compose_side_by_side.py`) | Canvas (`W×H`) | Recommended candidate renderer | Stage 5 real-context verification |
+| Surface | Preset (`compose_side_by_side.py`) | Canvas (`W×H`) | Safe-Zone / Platform Rules | Stage 4 Native Renderer | Stage 5 Real-Context Exit Check |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Web section or landing page** | Hero, feature spotlight, pricing, comparison, footer | `desktop` | `1440×900` (`16:10`) | Standalone HTML/CSS + headless Chrome | Deploy to preview or staging; test `1440px`, `~900px`, and `390px` plus interactive states in a real browser |
-| **Widescreen hero or slide deck** | 16:9 landing hero, keynote slide, pitch deck, YouTube thumbnail | `widescreen` | `1920×1080` (`16:9`) | HTML/CSS + headless Chrome (or direct high-res PNG for key art) | Inspect full-bleed `16:9` frame and scaled-down thumbnail legibility (240px wide for YouTube) |
-| **Mobile app UI** | Onboarding screen, product detail, paywall, dashboard card | `mobile` | `390×844` (`@2x` DPR) | HTML/CSS + headless Chrome (`--dpr 2`) | Test on mobile viewport (`390×844` and `430×932`), verify tap targets (`>=44px`) and safe areas |
-| **Social portrait cover (3:4)** | Xiaohongshu (小红书) cover and carousel cards, editorial posters | `portrait-3x4` | `1080×1440` (`3:4`) | Bespoke visual + HTML/CSS typography overlay via headless Chrome | Inspect at both `100%` and mobile feed-grid scale (`~180px` wide) to confirm headline and focal hook read immediately |
-| **Social feed or portrait ad (4:5)** | Instagram carousel, Meta/TikTok static ad, newsletter hero | `portrait-4x5` | `1080×1350` (`4:5`) | Bespoke visual + HTML/CSS overlay or direct composited PNG | Check 0.3-second feed scroll stop at small preview scale; verify platform text/compliance rules |
-| **Vertical full-screen (9:16)** | Reels/Shorts/TikTok cover, mobile poster, story ad | `story` | `1080×1920` (`9:16`) | Bespoke visual + HTML/CSS overlay | Verify top/bottom UI safe zones (leave top 14% and bottom 20% free of critical copy) |
-| **Square product or catalog visual (1:1)** | E-commerce main image, Shopify/Amazon gallery tile, app icon showcase | `square` | `1080×1080` (`1:1`) | Bespoke studio photo/render + optional HTML/CSS badge layer | Check crispness on both white and dark marketplace cards; verify zero product geometry distortion |
-| **Print poster, flyer, or packaging** | Event poster, insert card, box front panel, lookbook spread | `a4-portrait` (or custom `--width`/`--height`) | `1240×1754` (or exact dieline ratio) | Bespoke art + HTML/CSS or vector/PNG master | Verify bleed and safe margins, minimum readable print type size, barcode/regulatory zones, and high-DPI export |
-| **Pure product photography or 3D render** | Hardware monolith shot, macro material detail, in-hand lifestyle shot | `auto` (matches reference aspect ratio) | Matches reference or target campaign spec | Direct photography or image generation anchored on ground-truth product photos | Inspect `100%` crop for product geometry fidelity, logo accuracy, seam realism, and zero hallucinated parts |
+| **Web section or landing page** | `desktop` (or `--width 1440 --height H`) | `1440×900` (`16:10`) | Respect sticky header height and adjacent section edge colors | HTML/CSS inside lightweight host-token shell + Chrome (`--save-our-png`) | Staging deploy; verify `1440px`, `~900px`, `390px`, hover/active states, `scrollWidth <= innerWidth`, hero media `<=250 KB` WebP/AVIF |
+| **Mobile app UI** | `mobile` | `390×844` (`@2x` DPR) | Status bar & home indicator safe areas; tap targets `>=44px` | HTML/CSS + Chrome (`--dpr 2`) | Verify `390×844` and `430×932` viewports, touch targets, and contrast |
+| **YouTube thumbnail** | `youtube-thumb` | `1280×720` (`16:9`) | `--safe-zone youtube` (bottom-right duration pill, top-right queue, bottom red bar); **file `<=2 MB`**; zero text duplication with video title | Bespoke text-free art + HTML/CSS display type (`--diagnostic` required) | Inspect `--diagnostic` at `180px` dark (`#0F0F0F`) & `240px` light (`#FFFFFF`) chrome; verify perimeter edge separation on both modes |
+| **Pitch deck or Keynote slides** | `slide-16x9` | `1920×1080` (`16:9`) | Master Slide Grid (locked eyebrow/footer/page coordinates); embeddable or OS/Office-safe fonts | **Render-Native-Early:** author editable `.pptx` (`pptxgenjs`/`python-pptx`, raster ambient plate + native text/charts) -> LibreOffice headless PNG -> `--our-png` | Verify editable text/charts open cleanly in PowerPoint/Keynote, `<25 MB` payload, room-distance legibility, 3-frame `--series-strip` coherence |
+| **Xiaohongshu (小红书) 3:4 cover & carousel** | `portrait-3x4` | `1080×1440` (`3:4`) | `--safe-zone xhs` (top-right `1/N` pill, bottom title/avatar fade, dashed `1:1` profile crop); commercial CJK fonts only | Bespoke visual + HTML/CSS CJK overlay (`--diagnostic`, plus `--series-strip` for multi-card) | Inspect `180px` dual-column feed legibility, `1:1` center-crop safety, zero CJK trailing orphans (`孤字`), multi-card pacing |
+| **Instagram feed / 4:5 portrait ad** | `portrait-4x5` | `1080×1350` (`4:5`) | Check `1:1` grid crop safety and platform ad-text limits | Bespoke art + HTML/CSS overlay (`--diagnostic`) | Verify 0.3s mobile scroll stop at `180px` width and ad policy compliance |
+| **Vertical full-screen (9:16 Reels / Story)** | `story` | `1080×1920` (`9:16`) | `--safe-zone story` (keep top 14% and bottom 20% clear of critical copy) | Bespoke art + HTML/CSS overlay | Verify safe zones clear of account handle, caption, and CTA buttons |
+| **Amazon / Marketplace main image** | `amazon-main` | `1080×1080` to `2000×2000` (`1:1`) | **Pure `#FFFFFF` background, zero text, zero badges/logos, `>=85%` frame fill**, zero unincluded props | Pixel-locked ground-truth SKU cutout + natural contact shadow (`--our-png`) | Verify pure `#FFFFFF` outer edge pixels, exact product geometry/wordmark fidelity at `100%`, crispness on light & dark cards |
+| **Shopify / E-commerce gallery tile** | `square` | `1080×1080` (`1:1`) | Consistent card padding across catalog grid | Bespoke studio photo/render + optional clean HTML/CSS spec callout | Inspect `100%` SKU accuracy and multi-tile catalog consistency |
+| **Amazon A+ / horizontal strip modules** | `aplus-hero` (`1464×600`), `aplus-banner` (`1464×300`), `aplus-std` (`970×600`) | Wide horizontal strips | Seamless edge-to-edge vertical color/gradient transitions across stacked modules | Bespoke visual + HTML/CSS overlay + `--vertical-stitch` | Verify zero jarring horizontal seams in `--vertical-stitch` full stack and mobile readability |
+| **Print poster, flyer, or packaging dieline** | `a4-print-300dpi` (`2480×3508`) or custom `--width`/`--height` (`300 DPI`) | Exact physical mm at `300 DPI` + `3mm` bleed | `--safe-zone print-bleed`; CMYK ICC gamut awareness (`TAC <= 300%`), `100% K` small text (`>=6pt`), `>=8pt` reversed type; lock barcode & regulatory zones in Stage 1 | Vector master (SVG / PDF-X / AI / Figma) + raster proof (`--our-png`); never ship `96 DPI` Chrome PNG as print final | Verify 300 DPI effective resolution, 3mm bleed & 5mm safe margin, outlined/embedded vector fonts, 3D fold orientation check for packaging |
+| **Pure product photography or 3D render** | `auto` | Matches campaign aspect ratio | Ground-truth SKU geometry lock | Direct photography or grounded Track A/B visual synthesis (`--our-png`) | Inspect `100%` crop for zero hallucinated buttons, ports, seams, or warped logos |
+| **Brand visual system (multi-surface)** | Multi-Surface Stress Board | Web Hero + 3:4 Cover + 1:1 Product + Slide/Print | Verify visual grammar survives both `1440px` desktop and `180px` mobile feed + print matte | Parallel mini-renders across `>=3` surfaces before approval | Persist approved palette, licensed font stack, radii, and compliance rules into `DESIGN.md` / `approved_tokens.json` |
 
-## Stage 2 benchmark capture guidelines by surface
+## Closed-platform benchmark acquisition hierarchy (Stage 2)
 
-### Web and mobile UI
-- Capture real rendered screens scrolled directly to the target section or component.
-- Use a consistent viewport (`1440×900` desktop or `390×844` mobile) across all 5 benchmarks so spatial proportions compare honestly.
-- Dismiss normal cookie banners or age gates before screenshotting. Never bypass CAPTCHAs or login walls.
+Many visual platforms (Xiaohongshu web, Pinterest, Instagram, Behance, Dribbble, Amazon) gate headless browsers behind login walls, slider CAPTCHAs, or WAF challenges. Never loop against blocks and never bypass CAPTCHAs. Follow this ordered fallback:
 
-### Social covers, ads, posters, and thumbnails
-- Collect full, uncropped frames of top-performing references in the same orientation (`3:4`, `4:5`, `16:9`, or `9:16`).
-- Include references from outside the immediate niche when category peers look homogeneous (for example: pair top Xiaohongshu visual creators with Kinfolk, Monocle, or Apple Keynote layouts).
-- Keep the reference clean of surrounding browser chrome or platform sidebars so the 1:1 board compares artwork to artwork.
+1. **Authorized platform tools/MCP first:** Use an installed, user-authenticated platform tool where available (for example, `xiaohongshu` MCP for Xiaohongshu search/feed images).
+2. **Open primary web sources:** Brand press kits, flagship product pages, agency portfolios, design-system showcases, and clean high-resolution public image assets.
+3. **Hard stop after 2 consecutive platform blocks:** Stop scouting instead of substituting blurry `240px` search thumbnails or off-surface marketing blogs. Ask the user to drop 3 to 5 clean reference screenshots/images and immediately switch into `mimic` or continue Stage 3 on those files.
 
-### Product photography, e-commerce, and packaging
-- Match the shooting genre per reference: pitch-black studio monolith, bright gallery catalog, extreme macro hardware jewelry, overhead flat-lay, or human-in-hand editorial.
-- Never compare a raw phone snapshot against a studio campaign on the same lighting assumptions; shoot or generate an equivalent studio frame for our product first.
+**Capture hygiene:**
+- Keep web captures at consistent viewports (`1440×900` desktop or `390×844` mobile) and extract live computed CSS tokens (colors, font sizes, line heights, border radii, container widths) alongside the screenshot whenever possible.
+- Strip browser chrome and surrounding platform sidebars before passing `--ref` to `compose_side_by_side.py` so left and right compare artwork to artwork.
+- Reject any reference upscaled by `>1.5x` (flagged automatically by `compose_side_by_side.py`).
 
-### Slides and data storytelling
-- Capture single full-frame `16:9` slides solving the same narrative job (single metric callout, before/after comparison, architecture diagram, product launch reveal).
-- Reject dense text walls as references unless the job explicitly requires a dense technical spec table.
+## Multi-frame series Master-Rail Blueprint
 
-## Choosing between HTML/CSS rendering and direct image rendering
+Whenever `scope` is `multi-frame-series` (carousels, pitch decks, Amazon A+ stacks, multi-section landing pages), define this short blueprint before Stage 4 rendering:
 
-- **Use HTML/CSS + headless Chrome (`--html`)** whenever typography precision, grid alignment, UI controls, data tables, badges, or pixel-exact spacing determine quality. Composite your bespoke product photo or illustration inside the HTML layout so typography stays razor-sharp instead of AI-garbled.
-- **Use direct image generation or photo compositing (`--our-png`)** when the deliverable has zero or minimal typography (hero studio photography, lifestyle scenes, pure 3D renders, physical material macros) or when final art comes from Figma, Blender, or Photoshop.
-- **Best hybrid for marketing and social visuals:** generate or shoot clean, text-free photography or art first, inspect it via `read_file`, then lay out exact brand typography, grids, and badges in HTML/CSS and render to PNG via `compose_side_by_side.py --html`.
+1. **Locked Master Rails:** Exact outer margins, running header/eyebrow coordinate, pagination indicator position (for example `01/06`), master `H1 / H2 / Body` scale, corner radius, and hairline stroke rule.
+2. **3 to 4 Fixed Archetype Slots:** Name the repeating structural templates that prevent swipe fatigue while preserving system coherence (for example: `Cover Hook | Split Spec Proof | Annotated Diagram | Comparison / Closer CTA`).
+3. **3-Frame System Anchor Strip:** Build Frames `1`, `2`, and `Last` first and review them with `compose_side_by_side.py --series-strip` before producing remaining frames in Stage 5.
+
+## Choosing between HTML/CSS and direct image rendering
+
+- **Use HTML/CSS + headless Chrome (`--html`)** whenever typography precision, grid math, UI chrome, tables, or badges define quality. Generate or shoot text-free photography first, then composite crisp brand typography in HTML/CSS.
+- **Use native editable engines (`--our-png` via render export)** for Pitch Decks (`.pptx` -> LibreOffice PNG) and Print/Packaging (vector SVG/PDF -> 300 DPI raster proof) so Stage 4 approval matches the real Stage 5 file format.
+- **Use direct image output (`--our-png`)** for pure photography, 3D renders, or art delivered from Figma/Blender/Photoshop with minimal or zero typography.

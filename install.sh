@@ -107,6 +107,7 @@ install_antigravity() {
   if [[ -f "${SCRIPT_DIR}/LICENSE" ]]; then cp "${SCRIPT_DIR}/LICENSE" "${dst}/"; fi
   if [[ -f "${SCRIPT_DIR}/CHANGELOG.md" ]]; then cp "${SCRIPT_DIR}/CHANGELOG.md" "${dst}/"; fi
   cp -R "${SCRIPT_DIR}/skills" "${dst}/skills"
+  if [[ -d "${SCRIPT_DIR}/evals" ]]; then cp -R "${SCRIPT_DIR}/evals" "${dst}/evals"; fi
   echo "  -> Installed Antigravity plugin."
 }
 

@@ -1,8 +1,8 @@
 {
   "name": "visual-benchmark-design",
-  "displayName": "Visual Benchmark Design (1:1 Soul-First Visual Workflow)",
-  "version": "1.0.0",
-  "description": "Visual-first 5-stage 1:1 soul-benchmarking workflow for any visual design deliverable across Antigravity, Codex, and Claude Code: scout 5+ top-tier benchmarks, extract visual soul, produce bespoke adaptations, compose true-aspect side-by-side comparison boards, and gate production on explicit user approval.",
+  "displayName": "Visual Benchmark Design (True-Aspect Benchmarking & Brand Synthesis)",
+  "version": "1.1.0",
+  "description": "Visual-first 2-mode (mimic / explore) benchmarking and visual imitation workflow across Antigravity, Codex, and Claude Code: 7-axis visual DNA, 3-layer calibration examples, originality firewall, native format parity, and deterministic Chrome/Pillow visual QA.",
   "author": {
     "name": "Edward",
     "url": "https://github.com/edwardxuuu-precious"
@@ -10,8 +10,8 @@
   "homepage": "https://github.com/edwardxuuu-precious/visual-benchmark-design-skill",
   "repository": "https://github.com/edwardxuuu-precious/visual-benchmark-design-skill",
   "suggestedPrompts": [
-    "Use visual-benchmark-design to redesign this landing page hero with 5 live top-tier benchmarks and 1:1 comparison boards",
-    "Use visual-benchmark-design to design 5 Xiaohongshu 3:4 cover options from top benchmarks before exporting final assets",
-    "Use visual-benchmark-design to benchmark and produce new 1:1 e-commerce product hero visuals"
+    "Use visual-benchmark-design in explore mode to redesign this landing page section with 3 to 5 archetypes and 1:1 comparison boards",
+    "Use visual-benchmark-design in mimic mode to imitate these 2 Xiaohongshu 3:4 covers for a 6-card carousel",
+    "Use visual-benchmark-design to produce an Amazon #FFFFFF main image and vertical A+ gallery from our ground-truth SKU photos"
   ]
 }

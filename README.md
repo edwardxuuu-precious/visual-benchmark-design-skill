@@ -3,50 +3,41 @@
 English | [简体中文](./README.zh-CN.md)
 
 [![CI](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![Version](https://img.shields.io/badge/version-1.1.0-blue)
 ![Python](https://img.shields.io/badge/python-%3E%3D3.9-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
-A visual-first 5-stage agent skill for designing, redesigning, or benchmarking any visual deliverable, including website sections, landing pages, mobile and web app UI, product photography, e-commerce images, ad creatives, posters, social covers, slides, and packaging.
+A visual-first agent skill for high-craft visual design benchmarking and imitation across any deliverable: website sections, landing pages, mobile and web app UI, product photography, e-commerce main and A+ images, ad creatives, posters, social covers and carousels (Xiaohongshu, YouTube thumbnails, Instagram), pitch decks, packaging, and brand visuals.
 
 Works across **Google Antigravity**, **OpenAI Codex**, and **Claude Code**.
 
-## Why this skill exists
+## Two clear modes plus an exclusion gate
 
-AI visual design work usually breaks in four predictable ways:
-
-1. **Blind production before alignment.** The agent edits live templates or exports final assets before the user has seen a concrete visual direction.
-2. **Lazy photo recycling.** The agent pastes one old product photo into 5 layouts even when each benchmark depends on different lighting polarity, framing scale, or camera angle.
-3. **Unverified renders.** Text clips, fonts fall back silently, or aspect ratios stretch because nobody inspected the rendered pixels.
-4. **Placeholder slop.** Wireframes and lorem ipsum hide layout flaws until real copy and real product geometry arrive.
-
-`visual-benchmark-design` enforces a 5-stage visual-first workflow with a hard approval gate on 1:1 side-by-side comparison boards.
+- **Skip (Exclusion Gate):** Minor CSS/color/spacing tweaks, copy/date swaps, batch crops/WebP conversions, technical Mermaid diagrams, or items strictly inside an already locked template.
+- **Mode 1 — Targeted Mimic (`mimic`):** You supply 1 to 3 specific references or name an exact target style. Skips broad scouting, builds 2 to 3 calibrated variants, and pauses once at the Stage 4 comparison board.
+- **Mode 2 — Benchmark Explore (`explore`, default):** You want net-new visual directions or a redesign without fixed references. Scouts 3 to 5 distinct cross-category archetypes, runs deterministic HTML/image checks plus a bounded isolated Visual Critic (`<= 2` rounds), and pauses at Stage 4 with a compact contact sheet and decision table.
+- **Multi-frame series rule:** For carousels, decks, multi-section pages, and Amazon A+ stacks, both modes lock a **3-Frame System Anchor Strip** before rolling out remaining frames on approved rails.
 
 ## Five-stage workflow
 
 ```text
-Stage 1: Lock visual job   -> Define single viewer takeaway, surface preset/ratio, brand baseline, and red lines
-Stage 2: Scout 5+ refs     -> Collect >=5 top-tier benchmarks solving the same job across distinct visual archetypes
-Stage 3: Extract soul      -> Deconstruct backdrop polarity, subject scale/angle, lighting/0.3s hierarchy, restraint, resilience
-Stage 4: 1:1 board gate    -> Prepare soul-matched visuals -> render true-aspect candidates -> compose side-by-side PNGs -> HARD STOP
-Stage 5: Produce & verify  -> Build/export approved option (or hybrid) -> verify live in browser or real viewing scale
+Stage 1: Lock baseline   -> Visual job, mode (mimic/explore), surface preset, SKU angle audit, Token Transfer Contract
+Stage 2: Acquire refs    -> 1-3 user refs (mimic) or 3-5 cross-category archetypes (explore) + admission gate + optional 2.5 strip
+Stage 3: 7-axis DNA      -> Mechanistic extraction (color budget, typography micro-craft, grid, framing, lighting, restraint, resilience)
+Stage 4: Adapt & QA gate -> Track A/B assets -> true-format/native render -> Chrome/Pillow checks + critic (<=2 rounds) -> HARD STOP
+Stage 4.5: Surgery       -> 10-phrase human steering dictionary + LOCKED/MUTATED surgical delta board or hybrid reconciliation
+Stage 5: Native delivery -> Ship approved direction in native format (.pptx, 300 DPI print PDF, staging web) + real-context proof
 ```
 
-## Supported visual surfaces
+## Built-in guardrails and progressive references
 
-See [skills/visual-benchmark-design/references/surfaces.md](./skills/visual-benchmark-design/references/surfaces.md) for the full format matrix.
-
-| Surface | Built-in preset | Canvas (`W×H`) |
-| :--- | :--- | :--- |
-| Website section / landing fold | `desktop` | `1440×900` |
-| Widescreen hero / slide / YouTube thumbnail | `widescreen` | `1920×1080` |
-| Mobile app UI | `mobile` | `390×844` (`@2x` DPR) |
-| Vertical 9:16 cover / story ad | `story` | `1080×1920` |
-| Square product / e-commerce main image | `square` | `1080×1080` |
-| Xiaohongshu cover / 3:4 poster | `portrait-3x4` | `1080×1440` |
-| Instagram feed / 4:5 portrait ad | `portrait-4x5` | `1080×1350` |
-| Print poster / flyer | `a4-portrait` | `1240×1754` |
-| Pure photography / custom dieline | `auto` or `--width`/`--height` | Matches input or spec |
+- [SKILL.md](./skills/visual-benchmark-design/SKILL.md): Lean `<12 KB` 2-mode router, 7 hard rules, and 5-stage gate index.
+- [references/surfaces.md](./skills/visual-benchmark-design/references/surfaces.md): Un-conflated format matrix (`desktop`, `mobile`, `youtube-thumb`, `slide-16x9` native `.pptx`, `portrait-3x4`, `amazon-main`, `aplus-hero`/`aplus-banner`, `a4-print-300dpi`), closed-platform acquisition fallback, and Master-Rail Blueprint.
+- [references/soul-rubric.md](./skills/visual-benchmark-design/references/soul-rubric.md): 7-axis visual DNA rubric, domain craft modules, and 7-gate QA with isolated critic cap.
+- [references/calibration-examples.md](./skills/visual-benchmark-design/references/calibration-examples.md): 3-layer positive/negative examples (trigger boundaries, Stage 3 quantified vs. vague exemplars, and 8 named Stage 4 uncanny-valley anti-patterns).
+- [references/originality-firewall.md](./skills/visual-benchmark-design/references/originality-firewall.md): `brand-strict | brand-stretch | master-study` Token Transfer Contract, cross-category reference quota, clean-room prompting, and the **2-Second Brand Blindfold Test**.
+- [references/asset-compositing.md](./skills/visual-benchmark-design/references/asset-compositing.md): SKU angle-coverage audit, Track A cutout composite vs. Track B grounded relight, visible-fact prompt formula, anti-negative-space trap, vector/chart rules, and commercial CJK typography rules.
+- [references/steering-and-revision.md](./skills/visual-benchmark-design/references/steering-and-revision.md): 10-phrase human steering dictionary, `LOCKED`/`MUTATED` surgical revision protocol, and `benchmark_run.json` manifest schema.
 
 ## Quick start
 
@@ -62,76 +53,74 @@ cd ~/.gemini/config/plugins/visual-benchmark-design
 # Install across Antigravity, Codex, and Claude Code
 ./install.sh --all
 
-# Preview changes without modifying files
+# Preview without modifying files
 ./install.sh --dry-run --all
 
-# Remove legacy section-benchmark-design symlinks if upgrading
+# Upgrade from legacy section-benchmark-design
 ./install.sh --all --migrate-legacy
 
 # Uninstall cleanly
 ./install.sh --uninstall --all
 ```
 
-### 2. Run the self-test suite
+### 2. Run the regression and self-test suite
 
-Requires Python 3.9+ and `Pillow` (`pip install pillow`). Headless Chrome or Chromium is required only for `--html` rendering.
+Requires Python 3.9+ and `Pillow` (`pip install pillow`). Local Chrome or Chromium is required only for `--html` rendering and preflight DOM audits.
 
 ```bash
 python3 skills/visual-benchmark-design/scripts/verify_all.py
 ```
 
-### 3. Compose 1:1 comparison boards
+### 3. Compose comparison boards, diagnostics, and series strips
 
 ```bash
-# List built-in canvas presets
+# List all built-in canvas presets
 python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py --list-presets
 
-# Render a 1440x900 HTML adaptation side-by-side against a live desktop benchmark
+# Web section: render HTML via ephemeral local HTTP server with broken-img/font/overflow audit,
+# preserve full-res PNG, and save telemetry JSON
 python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
   --preset desktop \
   --ref ref_a.png \
   --html option_a.html \
-  --ref-label "REF | Industrial Monolith" \
+  --save-our-png renders/option_a_1440.png \
+  --json-report reports/option_a.json \
+  --ref-label "REF | Dark Monolith" \
   --our-label "OUR ADAPTATION | Option A" \
-  --out pair_A.png
+  --out boards/pair_A.png
 
-# Pair a 3:4 social cover PNG with CJK labels (never stretches aspect ratio)
+# Xiaohongshu 3:4 cover with safe-zone mask + squint/grayscale/180px diagnostic strip
 python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
   --preset portrait-3x4 \
+  --safe-zone xhs \
   --ref xhs_ref.png \
   --our-png option_a.png \
-  --ref-label "对标 | 编辑感封面" \
+  --diagnostic boards/diag_A.png \
+  --ref-label "对标 | 编辑风封面" \
   --our-label "适配 | 方案 A" \
-  --out pair_A.png
+  --out boards/pair_A.png
 
-# Stack all pair boards into one overview contact sheet
+# Multi-frame 3-card anchor strip comparison
+python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
+  --series-strip \
+  --ref-inputs ref_1.png ref_2.png ref_3.png \
+  --our-inputs our_1.png our_2.png our_3.png \
+  --ref-label "REF | 3-Frame Carousel" \
+  --our-label "OUR | 3-Frame Anchor Strip" \
+  --out boards/series_A.png
+
+# Amazon A+ zero-gap vertical seam stitch
+python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
+  --vertical-stitch \
+  --inputs module_1.png module_2.png module_3.png \
+  --out boards/aplus_stack.png
+
+# Auto-grid contact sheet across all pair boards
 python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
   --contact-sheet \
-  --inputs pair_A.png pair_B.png pair_C.png \
+  --inputs boards/pair_A.png boards/pair_B.png boards/pair_C.png \
   --title "Benchmark Comparison Overview" \
-  --out overview.png
-```
-
-## Repository layout
-
-```text
-.
-├── .github/workflows/ci.yml
-├── CHANGELOG.md
-├── LICENSE
-├── README.md
-├── README.zh-CN.md
-├── install.sh
-├── plugin.json
-└── skills/
-    └── visual-benchmark-design/
-        ├── SKILL.md
-        ├── references/
-        │   ├── soul-rubric.md
-        │   └── surfaces.md
-        └── scripts/
-            ├── compose_side_by_side.py
-            └── verify_all.py
+  --out boards/overview.png
 ```
 
 ## License

@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0",
+  "description": "Golden trigger routing evaluation cases for visual-benchmark-design (positive mimic, positive explore, and negative skip).",
+  "cases": [
+    {
+      "id": "pos-explore-web-hero",
+      "prompt": "Redesign our product landing page hero and 3-voltage showcase section to look like a flagship consumer hardware brand.",
+      "expected_trigger": true,
+      "expected_mode": "explore",
+      "expected_surface": "desktop"
+    },
+    {
+      "id": "pos-mimic-xhs-carousel",
+      "prompt": "照着这两张小红书爆款编辑风封面，帮我模仿做出一套 6 张 3:4 中文轮播图。",
+      "expected_trigger": true,
+      "expected_mode": "mimic",
+      "expected_surface": "portrait-3x4"
+    },
+    {
+      "id": "pos-explore-youtube-thumb",
+      "prompt": "Design 3 high-CTR YouTube thumbnail options for our upcoming product teardown video.",
+      "expected_trigger": true,
+      "expected_mode": "explore",
+      "expected_surface": "youtube-thumb"
+    },
+    {
+      "id": "pos-mimic-linear-bento",
+      "prompt": "Imitate the visual style of this Linear Bento grid screenshot for our B2B capabilities block.",
+      "expected_trigger": true,
+      "expected_mode": "mimic",
+      "expected_surface": "desktop"
+    },
+    {
+      "id": "pos-explore-amazon-aplus",
+      "prompt": "Based on these 2 studio photos of our device, benchmark top electronics brands and design our Amazon main image plus A+ gallery.",
+      "expected_trigger": true,
+      "expected_mode": "explore",
+      "expected_surface": "amazon-main"
+    },
+    {
+      "id": "pos-mimic-pitch-deck",
+      "prompt": "Format our 10-slide Series A investor pitch deck in the exact minimalist visual grammar of this Sequoia slide reference, deliverable as editable .pptx.",
+      "expected_trigger": true,
+      "expected_mode": "mimic",
+      "expected_surface": "slide-16x9"
+    },
+    {
+      "id": "neg-css-color-tweak",
+      "prompt": "Change the primary checkout CTA button background color from #243631 to #1a73e8.",
+      "expected_trigger": false,
+      "reason": "Single minor CSS color swap"
+    },
+    {
+      "id": "neg-spacing-bugfix",
+      "prompt": "Fix the 8px horizontal padding misalignment in the mobile navbar at 390px.",
+      "expected_trigger": false,
+      "reason": "Contained CSS layout bugfix"
+    },
+    {
+      "id": "neg-copy-date-edit",
+      "prompt": "Update the webinar poster date from December 3 to December 8 and fix a typo in the footer.",
+      "expected_trigger": false,
+      "reason": "Copy/date edit only"
+    },
+    {
+      "id": "neg-batch-resize",
+      "prompt": "Batch resize and convert these 12 approved product PNGs to WebP under 150 KB.",
+      "expected_trigger": false,
+      "reason": "Mechanical format conversion"
+    },
+    {
+      "id": "neg-mermaid-diagram",
+      "prompt": "Draw a Mermaid sequence diagram explaining how our OAuth token refresh works.",
+      "expected_trigger": false,
+      "reason": "Internal technical diagram, not visual design benchmarking"
+    }
+  ]
+}

@@ -30,6 +30,7 @@ jobs:
           HOME="$TMP_HOME" ./install.sh --all --migrate-legacy
           test ! -e "$TMP_HOME/.agents/skills/section-benchmark-design"
           test -f "$TMP_HOME/.gemini/config/plugins/visual-benchmark-design/plugin.json"
+          test -f "$TMP_HOME/.gemini/config/plugins/visual-benchmark-design/evals/trigger_cases.json"
           test -L "$TMP_HOME/.codex/skills/visual-benchmark-design"
           test -L "$TMP_HOME/.claude/skills/visual-benchmark-design"
           python3 "$TMP_HOME/.gemini/config/plugins/visual-benchmark-design/skills/visual-benchmark-design/scripts/verify_all.py"
