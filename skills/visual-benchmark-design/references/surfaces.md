@@ -22,6 +22,8 @@ Select the exact row matching the deliverable in Stage 1. Use the corresponding 
 
 ## Closed-platform benchmark acquisition hierarchy (Stage 2)
 
+For concrete per-platform benchmark sources, winner filters, and tool routing (web directories, `xiaohongshu` MCP, YouTube CDN, Meta Ad Library, DTC/Amazon, App Store, Deck archives, and `The Dieline` / `Fonts In Use`), see [sourcing-playbook.md](./sourcing-playbook.md).
+
 Many visual platforms (Xiaohongshu web, Pinterest, Instagram, Behance, Dribbble, Amazon) gate headless browsers behind login walls, slider CAPTCHAs, or WAF challenges. Never loop against blocks and never bypass CAPTCHAs. Follow this ordered fallback:
 
 1. **Authorized platform tools/MCP first:** Use an installed, user-authenticated platform tool where available (for example, `xiaohongshu` MCP for Xiaohongshu search/feed images).

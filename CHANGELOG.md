@@ -2,6 +2,11 @@
 
 All notable changes to `visual-benchmark-design` are documented in this file.
 
+## [1.1.1] - 2026-12-03
+
+### Added
+- Added `references/sourcing-playbook.md` (linked from `SKILL.md` Stage 2 and `references/surfaces.md`): concrete per-platform benchmark sources, tool routing (live web directories, `xiaohongshu` MCP, official YouTube CDN, Meta Ad Library / TikTok Creative Center, DTC / Amazon, `apps.apple.com`, Deck archives, `The Dieline` / `BP&O` / `Fonts In Use`), winner-selection filters, anti-bot fallbacks, and the 3 universal sourcing laws.
+
 ## [1.1.0] - 2026-12-03
 
 ### Added

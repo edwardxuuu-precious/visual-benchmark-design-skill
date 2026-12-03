@@ -48,7 +48,7 @@ Initialize a lightweight `benchmark_run.json` manifest (schema in [references/st
 ## Stage 2. Acquire benchmarks and pass admission gate
 
 - **`mimic` mode:** Validate the user-supplied 1 to 3 references via `read_file` and capture exact dimensions (plus live computed CSS tokens when web URLs are supplied).
-- **`explore` mode:** Collect 3 to 5 distinct top-tier references solving the same visual job using the acquisition hierarchy in [references/surfaces.md](./references/surfaces.md). Every shortlisted benchmark must pass four admission checks:
+- **`explore` mode:** Collect 3 to 5 distinct top-tier references solving the same visual job using the per-platform sources and winner filters in [references/sourcing-playbook.md](./references/sourcing-playbook.md) and the fallback rules in [references/surfaces.md](./references/surfaces.md). Every shortlisted benchmark must pass four admission checks:
   1. **Shipped pedigree:** Real published work or verified top creator over fake concept shots.
   2. **Copy-load fit:** Reference copy length within roughly ±50% of our real copy (or log a copy-compression plan).
   3. **Silhouette and angle fit:** Compatible with our subject's geometry and available ground-truth angles (or declare a framing adaptation rule).

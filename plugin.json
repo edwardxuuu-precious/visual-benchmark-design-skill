@@ -1,7 +1,7 @@
 {
   "name": "visual-benchmark-design",
   "displayName": "Visual Benchmark Design (True-Aspect Benchmarking & Brand Synthesis)",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Visual-first 2-mode (mimic / explore) benchmarking and visual imitation workflow across Antigravity, Codex, and Claude Code: 7-axis visual DNA, 3-layer calibration examples, originality firewall, native format parity, and deterministic Chrome/Pillow visual QA.",
   "author": {
     "name": "Edward",

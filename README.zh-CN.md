@@ -3,7 +3,7 @@
 [English](./README.md) | 简体中文
 
 [![CI](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-1.1.0-blue)
+![Version](https://img.shields.io/badge/version-1.1.1-blue)
 ![Python](https://img.shields.io/badge/python-%3E%3D3.9-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
@@ -33,6 +33,7 @@ Stage 5 原生落地验收 -> 按选定方向原生交付（.pptx / 300 DPI 印�
 
 - [SKILL.md](./skills/visual-benchmark-design/SKILL.md)：主路由、7 条硬规则与 5 阶段门禁索引。
 - [references/surfaces.md](./skills/visual-benchmark-design/references/surfaces.md)：拆分后的媒介画幅合同（`desktop`、`mobile`、`youtube-thumb`、`slide-16x9` 原生 `.pptx`、`portrait-3x4`、`amazon-main`、`aplus-hero`/`aplus-banner`、`a4-print-300dpi`）、封闭平台降级策略与多帧母版轨线蓝图。
+- [references/sourcing-playbook.md](./skills/visual-benchmark-design/references/sourcing-playbook.md)：分平台寻标路由表与赢家筛选标准（网页、小红书 MCP、YouTube CDN、Meta/TikTok 广告库、独立站与亚马逊、App Store、Pitch Deck、The Dieline/Fonts In Use 印刷包装）及 3 条通用寻标铁律。
 - [references/soul-rubric.md](./skills/visual-benchmark-design/references/soul-rubric.md)：7 轴视觉 DNA 拆解框架、分领域工艺模块、7 道 QA 门禁与上限 2 轮隔离评审协议。
 - [references/calibration-examples.md](./skills/visual-benchmark-design/references/calibration-examples.md)：三层正反例（触发边界、Stage 3 量化 vs 空话示例、Stage 4 八大恐怖谷模仿反例）。
 - [references/originality-firewall.md](./skills/visual-benchmark-design/references/originality-firewall.md)：`brand-strict | brand-stretch | master-study` 品牌仲裁合同、跨品类配额、净室提示词与 **2 秒品牌蒙眼防混淆测试**。

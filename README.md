@@ -3,7 +3,7 @@
 English | [简体中文](./README.zh-CN.md)
 
 [![CI](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-1.1.0-blue)
+![Version](https://img.shields.io/badge/version-1.1.1-blue)
 ![Python](https://img.shields.io/badge/python-%3E%3D3.9-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
@@ -33,6 +33,7 @@ Stage 5: Native delivery -> Ship approved direction in native format (.pptx, 300
 
 - [SKILL.md](./skills/visual-benchmark-design/SKILL.md): Lean `<12 KB` 2-mode router, 7 hard rules, and 5-stage gate index.
 - [references/surfaces.md](./skills/visual-benchmark-design/references/surfaces.md): Un-conflated format matrix (`desktop`, `mobile`, `youtube-thumb`, `slide-16x9` native `.pptx`, `portrait-3x4`, `amazon-main`, `aplus-hero`/`aplus-banner`, `a4-print-300dpi`), closed-platform acquisition fallback, and Master-Rail Blueprint.
+- [references/sourcing-playbook.md](./skills/visual-benchmark-design/references/sourcing-playbook.md): Per-platform benchmark sourcing directory, tool routing (live web, `xiaohongshu` MCP, YouTube CDN, Meta Ad Library, DTC/Amazon, App Store, Deck archives, `The Dieline` / `Fonts In Use`), winner filters, and 3 universal sourcing laws.
 - [references/soul-rubric.md](./skills/visual-benchmark-design/references/soul-rubric.md): 7-axis visual DNA rubric, domain craft modules, and 7-gate QA with isolated critic cap.
 - [references/calibration-examples.md](./skills/visual-benchmark-design/references/calibration-examples.md): 3-layer positive/negative examples (trigger boundaries, Stage 3 quantified vs. vague exemplars, and 8 named Stage 4 uncanny-valley anti-patterns).
 - [references/originality-firewall.md](./skills/visual-benchmark-design/references/originality-firewall.md): `brand-strict | brand-stretch | master-study` Token Transfer Contract, cross-category reference quota, clean-room prompting, and the **2-Second Brand Blindfold Test**.
