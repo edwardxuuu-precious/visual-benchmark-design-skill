@@ -10,8 +10,10 @@ Zero external dependencies beyond Pillow (and local Chrome/Chromium only for --h
 from __future__ import annotations
 
 import argparse
+import hashlib
 import http.server
 import json
+import math
 import mimetypes
 import os
 import re
@@ -118,19 +120,21 @@ HTML_AUDIT_SNIPPET = r"""
     const cjkSample = "永和九年岁在癸丑视觉设计排版对比测试";
     function isFontAvailableForScript(family, sample) {
       if (!canvasCtx) return true;
+      const safeFam = String(family).replace(/["\\]/g, "\\$&");
       canvasCtx.font = "48px monospace";
       const baseM = canvasCtx.measureText(sample).width;
       canvasCtx.font = "48px serif";
       const baseS = canvasCtx.measureText(sample).width;
-      canvasCtx.font = `48px "${family}", monospace`;
+      canvasCtx.font = `48px "${safeFam}", monospace`;
       const testM = canvasCtx.measureText(sample).width;
-      canvasCtx.font = `48px "${family}", serif`;
+      canvasCtx.font = `48px "${safeFam}", serif`;
       const testS = canvasCtx.measureText(sample).width;
       return testM !== baseM || testS !== baseS;
     }
 
     const cjkRe = /[\u3400-\u9fff\uf900-\ufaff]/;
     const latinRe = /[A-Za-z0-9]/;
+    const nonRenderedTags = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "TITLE", "DESC", "METADATA"]);
     // Map unique font-family stack -> {hasLatin, hasCjk} across visible text nodes
     const stackScripts = new Map();
     const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
@@ -141,8 +145,9 @@ HTML_AUDIT_SNIPPET = r"""
       if (!text.trim()) continue;
       const el = node.parentElement;
       if (!el) continue;
-      const tag = el.tagName;
-      if (tag === "SCRIPT" || tag === "STYLE" || tag === "NOSCRIPT") continue;
+      const tag = (el.tagName || "").toUpperCase();
+      if (nonRenderedTags.has(tag)) continue;
+      if (el.closest && el.closest("svg style, svg title, svg desc, svg metadata, template")) continue;
       const cs = getComputedStyle(el);
       if (cs.display === "none" || cs.visibility === "hidden") continue;
       inspected++;
@@ -358,6 +363,48 @@ def inject_audit_and_rewrite_uris(
     return injected, explicit_files
 
 
+_FORBIDDEN_ANCESTORS = frozenset({
+    "/", "\\", "/private", "/tmp", "/private/tmp", "/var", "/private/var",
+    "/var/folders", "/private/var/folders", "/etc", "/private/etc",
+    "/usr", "/users", "/home", "/root", "/opt", "/volumes", "/mnt",
+})
+
+
+def compute_allowed_root(html_dir: Path) -> Path:
+    """Climb at most 2 levels above html_dir for ../assets without ever exposing
+    OS roots, Windows drive roots, shared user/temp directories, or /private."""
+    try:
+        sys_tmp = Path(tempfile.gettempdir()).resolve()
+    except Exception:
+        sys_tmp = None
+
+    def _is_unsafe_root(p: Path) -> bool:
+        if p.parent == p:
+            return True
+        norm = p.as_posix().rstrip("/").lower()
+        if re.fullmatch(r"[a-z]:(/(users|windows|program files|program files \(x86\)|temp))?", norm):
+            return True
+        if norm in _FORBIDDEN_ANCESTORS:
+            return True
+        if sys_tmp is not None:
+            try:
+                if p.resolve() == sys_tmp:
+                    return True
+            except Exception:
+                pass
+        if re.fullmatch(r"(/private)?/var/folders/[^/]+/[^/]+(/t)?", norm):
+            return True
+        return False
+
+    cur = html_dir
+    for _ in range(2):
+        nxt = cur.parent
+        if nxt == cur or _is_unsafe_root(nxt):
+            break
+        cur = nxt
+    return cur
+
+
 def _is_within(path: Path, root: Path) -> bool:
     try:
         path.relative_to(root)
@@ -398,12 +445,9 @@ def render_html(
     norm_posix = "/" + resolved_html.as_posix().lstrip("/")
     entry_url_path = fs_prefix + urllib.parse.quote(norm_posix, safe="/")
 
-    # Confine local reads to html parent (up to 3 ancestor levels for ../assets, never OS root '/')
+    # Confine local reads to html parent (safely up to 2 levels for ../assets, never OS/temp/user roots)
     # plus any explicit file:/// paths written inside resolved_html itself.
-    allowed_root = resolved_html.parent
-    for _ in range(3):
-        if allowed_root.parent != allowed_root and str(allowed_root.parent) not in ("/", "\\"):
-            allowed_root = allowed_root.parent
+    allowed_root = compute_allowed_root(resolved_html.parent)
     audit_box: dict[str, Any] = {"http_404s": []}
     lock = threading.Lock()
     state: dict[str, Any] = {"port": 0, "explicit_files": set()}
@@ -561,15 +605,14 @@ def render_html(
         missing_fonts = report.get("missingDeclaredFonts") or []
         if missing_fonts:
             issues.append(f"Missing/unloaded declared fonts: {missing_fonts}")
-        if not allow_scroll:
-            max_w = max(width, int(report.get("clientWidth") or width))
-            max_h = max(height, int(report.get("clientHeight") or height))
-            sw = int(report.get("scrollWidth") or 0)
-            sh = int(report.get("scrollHeight") or 0)
-            if sw > max_w + 4:
-                issues.append(f"Horizontal overflow: scrollWidth={sw}px > viewport {max_w}px")
-            if sh > max_h + 4:
-                issues.append(f"Vertical overflow: scrollHeight={sh}px > viewport {max_h}px")
+        max_w = max(width, int(report.get("clientWidth") or width))
+        max_h = max(height, int(report.get("clientHeight") or height))
+        sw = int(report.get("scrollWidth") or 0)
+        sh = int(report.get("scrollHeight") or 0)
+        if sw > max_w + 4:
+            issues.append(f"Horizontal overflow: scrollWidth={sw}px > viewport {max_w}px")
+        if (not allow_scroll) and sh > max_h + 4:
+            issues.append(f"Vertical overflow: scrollHeight={sh}px > viewport {max_h}px")
 
     report["http404s"] = http_404s
     report["issues"] = issues
@@ -1223,7 +1266,8 @@ def compose_contact_sheet(
     loaded = [open_image_rgb(p, matte_rgb) for p in inputs]
 
     if cols_spec == "auto":
-        est_single_h = sum(int(round(im.height * (1600 / im.width))) for im in loaded)
+        est_w = cell_width if cell_width else 1600
+        est_single_h = sum(int(round(im.height * (est_w / im.width))) for im in loaded)
         cols = 2 if (len(loaded) >= 4 and est_single_h > 2400) else 1
     else:
         cols = int(cols_spec)
@@ -1276,6 +1320,96 @@ def compose_contact_sheet(
     return (total_w, total_h)
 
 
+def make_cache_key(value: str, fallback: str = "general") -> str:
+    """Build a deterministic filesystem-safe key that preserves ASCII slugs and appends
+    a short SHA-1 hash for non-ASCII / CJK inputs so distinct keys never collapse or leak."""
+    cleaned = sanitize_single_line(value)
+    if not cleaned:
+        return fallback
+    ascii_slug = re.sub(r"[^a-z0-9_-]+", "-", cleaned.lower()).strip("-_")[:48]
+    has_non_ascii = any(ord(ch) > 127 for ch in cleaned)
+    if has_non_ascii or not ascii_slug:
+        digest = hashlib.sha1(cleaned.encode("utf-8")).hexdigest()[:8]
+        return f"{ascii_slug}-{digest}" if ascii_slug else f"{fallback}-{digest}"
+    return ascii_slug
+
+
+def write_json_report(report_path: str, payload: dict[str, Any]) -> None:
+    rep_dir = os.path.dirname(os.path.abspath(report_path))
+    if rep_dir:
+        os.makedirs(rep_dir, exist_ok=True)
+    Path(report_path).write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+
+
+def compose_responsive_sheet(
+    html_path: str,
+    out_png: str,
+    title: Optional[str] = None,
+    wait_ms: int = 3000,
+    strict_html: bool = True,
+    allow_desktop_scroll: bool = False,
+    matte_rgb: Tuple[int, int, int] = (230, 230, 232),
+) -> Tuple[Tuple[int, int], dict[str, Any]]:
+    """Render --html across desktop (1440x900), tablet (900x900), and mobile (390x844 @2x)
+    with strict horizontal-overflow checks and stitch them side-by-side at equal height."""
+    specs = (
+        ("desktop", "DESKTOP · 1440×900", 1440, 900, 1.0, allow_desktop_scroll),
+        ("tablet", "TABLET · 900×900", 900, 900, 1.0, True),
+        ("mobile", "MOBILE · 390×844 @2x", 390, 844, 2.0, True),
+    )
+    panel_h = 560
+    pad = 24
+    hdr_h = 40
+    title_h = 56 if title else 0
+
+    rendered_panels: list[Tuple[str, Image.Image]] = []
+    vp_reports: dict[str, Any] = {}
+    with tempfile.TemporaryDirectory(prefix="vbd_resp_") as td:
+        for key, label, vw, vh, dpr, vscroll in specs:
+            tmp_png = str(Path(td) / f"{key}.png")
+            audit = render_html(
+                html_path,
+                tmp_png,
+                width=vw,
+                height=vh,
+                dpr=dpr,
+                wait_ms=wait_ms,
+                strict_html=strict_html,
+                allow_scroll=vscroll,
+            )
+            im = open_image_rgb(tmp_png, matte_rgb)
+            vp_reports[key] = {**compute_image_telemetry(im), "html_audit": audit}
+            pw = max(160, int(round(panel_h * (im.width / im.height))))
+            resized = im.resize((pw, panel_h), RESAMPLE_LANCZOS)
+            rendered_panels.append((label, resized))
+
+    total_w = sum(im.width for _, im in rendered_panels) + pad * (len(rendered_panels) + 1)
+    total_h = title_h + hdr_h + panel_h + pad * 2
+    canvas = Image.new("RGB", (total_w, total_h), (232, 232, 236))
+    draw = ImageDraw.Draw(canvas)
+
+    if title:
+        draw_centered_header(draw, 0, 0, total_w, title_h, title, load_font(22), (34, 34, 38), (240, 240, 244))
+
+    lbl_font = load_font(16)
+    x = pad
+    y_top = title_h + pad
+    for label, im in rendered_panels:
+        draw_centered_header(draw, x, y_top, im.width, hdr_h, label, lbl_font, (214, 214, 218), (28, 28, 30))
+        draw.rectangle([x - 1, y_top + hdr_h - 1, x + im.width, y_top + hdr_h + panel_h], outline=(184, 184, 190), width=1)
+        canvas.paste(im, (x, y_top + hdr_h))
+        x += im.width + pad
+
+    out_dir = os.path.dirname(os.path.abspath(out_png))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+    canvas.save(out_png, "PNG", optimize=True)
+    return (total_w, total_h), {"out": os.path.abspath(out_png), "sheet_size": [total_w, total_h], "viewports": vp_reports}
+
+
 def resolve_canvas_config(args: argparse.Namespace) -> Tuple[Optional[Tuple[int, int]], float]:
     has_w = args.width is not None
     has_h = args.height is not None
@@ -1311,8 +1445,11 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--surface", default="desktop", help="Target surface/preset name for --init-run (default: desktop)")
     ap.add_argument("--section-archetype", default="", help="Exact section archetype for --init-run (e.g. transactional-hardware-buy-box-pdp)")
     ap.add_argument("--transfer-contract", choices=["brand-strict", "brand-stretch", "master-study"], default="brand-strict", help="Token transfer contract for --init-run")
-    ap.add_argument("--workspace", default=".", help="Workspace root to check for .visual-benchmark/taste_log.jsonl during --init-run")
+    ap.add_argument("--workspace", default=".", help="Workspace root for .visual-benchmark/taste_log.jsonl and ref_cache")
+    ap.add_argument("--cache-ref", metavar="PNG_PATH", help="Save a verified reference PNG into workspace .visual-benchmark/ref_cache/<section_archetype>/ for fast reuse")
+    ap.add_argument("--ref-url", default="", help="Optional source URL metadata for --cache-ref")
     ap.add_argument("--render-only", action="store_true", help="Render --html with full preflight audit directly to --out (no --ref needed; ideal for Stage 5 multi-frame slides)")
+    ap.add_argument("--responsive-sheet", action="store_true", help="Render --html at desktop (1440), tablet (900), and mobile (390) with strict horizontal-overflow checks into 1 stitched sheet")
     ap.add_argument("--ref-board", action="store_true", help="Compose a compact Stage 2.5 Reference Direction Board from 3-5 refs")
     ap.add_argument("--contact-sheet", action="store_true", help="Combine multiple boards into one overview PNG")
     ap.add_argument("--series-strip", action="store_true", help="Compare multi-frame REF strip vs OUR strip")
@@ -1323,14 +1460,14 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--ref-inputs", nargs="+", help="Reference sequence frames for --series-strip")
     ap.add_argument("--our-inputs", nargs="+", help="Adaptation sequence frames for --series-strip")
     ap.add_argument("--cols", default="auto", help="Column count for --contact-sheet or --ref-board ('auto' or integer)")
-    ap.add_argument("--title", help="Optional header title for --contact-sheet or --ref-board")
+    ap.add_argument("--title", help="Optional header title for --contact-sheet, --ref-board, or --responsive-sheet")
     ap.add_argument("--cell-width", type=int, help="Cell or frame width in px for contact-sheet/ref-board/series-strip/vertical-stitch")
 
     ap.add_argument("--ref", help="Path to reference benchmark image")
     ap.add_argument("--html", help="Path to local HTML adaptation to render via headless Chrome")
     ap.add_argument("--our-png", help="Pre-rendered image of our adaptation (alternative to --html)")
     ap.add_argument("--save-our-png", help="Save full-resolution rendered HTML PNG to this path")
-    ap.add_argument("--ref-label", default="REF", help="Header label for left panel")
+    ap.add_argument("--ref-label", default="REF", help="Header label for left panel (or cached entry label for --cache-ref)")
     ap.add_argument("--our-label", default="OUR ADAPTATION", help="Header label for right panel")
     ap.add_argument("--out", help="Output PNG path")
 
@@ -1343,9 +1480,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--width", type=int, help="Explicit canvas width in px (pair with --height)")
     ap.add_argument("--height", type=int, help="Explicit canvas height in px (pair with --width)")
     ap.add_argument("--dpr", type=float, help="Device scale factor for HTML rendering")
-    ap.add_argument("--wait-ms", type=int, default=3000, help="Headless Chrome virtual time budget in ms (default: 3000)")
+    ap.add_argument("--wait-ms", type=int, default=3000, help="Headless Chrome virtual time budget in ms (200-55000, default: 3000)")
     ap.add_argument("--allow-html-issues", action="store_true", help="Warn instead of failing on broken <img>/missing fonts/overflow/404s")
-    ap.add_argument("--allow-scroll", action="store_true", help="Allow HTML scroll overflow without failing audit")
+    ap.add_argument("--allow-scroll", action="store_true", help="Allow vertical HTML scroll overflow (horizontal overflow still fails strictly)")
     ap.add_argument(
         "--fit",
         choices=["contain", "cover", "stretch"],
@@ -1377,13 +1514,29 @@ def parse_cols_spec(cols_spec: str) -> Optional[int]:
 def validate_positive_args(args: argparse.Namespace) -> None:
     if args.max_panel_width <= 0 or args.max_panel_height <= 0:
         raise ValueError("--max-panel-width and --max-panel-height must be positive integers.")
-    if args.dpr is not None and args.dpr <= 0:
-        raise ValueError("--dpr must be > 0.")
-    if args.wait_ms < 200:
-        raise ValueError("--wait-ms must be >= 200 (0ms stalls headless Chrome).")
+    if args.dpr is not None and (not math.isfinite(args.dpr) or args.dpr <= 0):
+        raise ValueError("--dpr must be a finite number > 0.")
+    if args.wait_ms < 200 or args.wait_ms > 55000:
+        raise ValueError("--wait-ms must be between 200 and 55000 ms.")
     if args.cell_width is not None and args.cell_width <= 0:
         raise ValueError("--cell-width must be a positive integer.")
     parse_cols_spec(str(args.cols))
+    active_modes = [
+        flag
+        for flag, enabled in (
+            ("--cache-ref", bool(args.cache_ref)),
+            ("--init-run", bool(args.init_run)),
+            ("--responsive-sheet", args.responsive_sheet),
+            ("--render-only", args.render_only),
+            ("--ref-board", args.ref_board),
+            ("--contact-sheet", args.contact_sheet),
+            ("--series-strip", args.series_strip),
+            ("--vertical-stitch", args.vertical_stitch),
+        )
+        if enabled
+    ]
+    if len(active_modes) > 1:
+        raise ValueError(f"Specify at most one mode flag at a time, got: {', '.join(active_modes)}")
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -1395,53 +1548,138 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print(f"{name:16s} {w:4d}x{h:<4d} (default dpr={dpr:g})")
         return 0
 
-    if args.init_run:
-        run_root = Path(args.init_run).resolve()
-        for sub in ("refs", "renders", "boards", "reports", "html"):
-            (run_root / sub).mkdir(parents=True, exist_ok=True)
-        ws_root = Path(args.workspace).resolve()
-        taste_path = ws_root / ".visual-benchmark" / "taste_log.jsonl"
-        taste_lines: list[str] = []
-        if taste_path.is_file():
-            taste_lines = [ln.strip() for ln in taste_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
-        manifest = {
-            "run_id": run_root.name,
-            "mode": args.mode,
-            "scope": "single-frame",
-            "surface": args.surface,
-            "section_archetype": args.section_archetype or "declare-in-stage-1",
-            "transfer_contract": args.transfer_contract,
-            "persuasion_core": {"audience_state": "", "belief_shift": "", "visual_proof": ""},
-            "available_sku_angles": [],
-            "taste_memory_loaded": bool(taste_lines),
-            "benchmarks": [],
-            "selected_recipes": [],
-            "candidates": [],
-            "decision": {"winner": "", "locked_elements": [], "mutated_elements": []},
-            "retro": {"critic_missed_issues": [], "human_revision_cause": ""},
-        }
-        manifest_path = run_root / "benchmark_run.json"
-        if not manifest_path.exists():
-            manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        print(f"Initialized run workspace: {manifest_path}")
-        if taste_lines:
-            print(f"Loaded {len(taste_lines)} taste_log precedent(s) from {taste_path}:")
-            for ln in taste_lines[-5:]:
-                print(ln)
-        else:
-            print(f"No taste_log.jsonl found at {taste_path} (optional; create at Stage 5).")
-        return 0
-
-    if not args.out:
-        ap.error("--out is required.")
-
     try:
         validate_positive_args(args)
         matte_rgb = parse_hex_color(args.matte)
+        if args.cache_ref:
+            return _run_cache_ref(args, matte_rgb)
+        if args.init_run:
+            return _run_init_run(args)
+        if not args.out:
+            ap.error("--out is required.")
         return _run_main(ap, args, matte_rgb)
     except (ValueError, FileNotFoundError, RuntimeError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
+
+
+def _run_cache_ref(args: argparse.Namespace, matte_rgb: Tuple[int, int, int]) -> int:
+    src_ref = Path(args.cache_ref).resolve()
+    ref_im = open_image_rgb(str(src_ref), matte_rgb)
+    arch_raw = args.section_archetype or args.surface
+    arch_slug = make_cache_key(arch_raw, "general")
+    raw_label = sanitize_single_line(args.ref_label if args.ref_label != "REF" else src_ref.stem)
+    unique_id = hashlib.sha1(f"{raw_label}|{args.ref_url or src_ref.as_posix()}".encode("utf-8")).hexdigest()[:8]
+    base_slug = re.sub(r"[^a-z0-9_-]+", "-", raw_label.lower()).strip("-_")[:40] or "ref"
+    file_stem = f"{base_slug}-{unique_id}"
+
+    vb_root = Path(args.workspace).resolve() / ".visual-benchmark"
+    cache_dir = vb_root / "ref_cache" / arch_slug
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    gi = vb_root / ".gitignore"
+    if not gi.exists():
+        gi.write_text("ref_cache/\n", encoding="utf-8")
+    dst_png = cache_dir / f"{file_stem}.png"
+    ref_im.save(dst_png, "PNG", optimize=True)
+
+    idx_path = vb_root / "ref_index.jsonl"
+    rel_cached = dst_png.relative_to(vb_root).as_posix()
+    entry = {
+        "section_archetype": arch_slug,
+        "section_archetype_raw": sanitize_single_line(arch_raw),
+        "label": raw_label,
+        "url": args.ref_url,
+        "path": rel_cached,
+        "width": ref_im.width,
+        "height": ref_im.height,
+    }
+    existing: list[str] = []
+    if idx_path.is_file():
+        for ln in idx_path.read_text(encoding="utf-8").splitlines():
+            if not ln.strip():
+                continue
+            try:
+                if json.loads(ln).get("path") == rel_cached:
+                    continue
+            except Exception:
+                pass
+            existing.append(ln.strip())
+    existing.append(json.dumps(entry, ensure_ascii=False))
+    idx_path.write_text("\n".join(existing) + "\n", encoding="utf-8")
+    print(f"Cached ref: {dst_png} ({ref_im.width}x{ref_im.height}) -> {idx_path}")
+    return 0
+
+
+def _run_init_run(args: argparse.Namespace) -> int:
+    run_root = Path(args.init_run).resolve()
+    for sub in ("refs", "renders", "boards", "reports", "html"):
+        (run_root / sub).mkdir(parents=True, exist_ok=True)
+    ws_root = Path(args.workspace).resolve()
+    vb_root = ws_root / ".visual-benchmark"
+    taste_path = vb_root / "taste_log.jsonl"
+    taste_lines: list[str] = []
+    if taste_path.is_file():
+        taste_lines = [ln.strip() for ln in taste_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+
+    arch_filter = make_cache_key(args.section_archetype, "general") if args.section_archetype else None
+    cached_refs: list[dict[str, Any]] = []
+    idx_path = vb_root / "ref_index.jsonl"
+    if idx_path.is_file():
+        for ln in idx_path.read_text(encoding="utf-8").splitlines():
+            if not ln.strip():
+                continue
+            try:
+                obj = json.loads(ln)
+            except Exception:
+                continue
+            if not isinstance(obj, dict):
+                continue
+            if arch_filter is not None and obj.get("section_archetype") != arch_filter:
+                continue
+            rel_p = str(obj.get("path", "")).strip()
+            if not rel_p:
+                continue
+            abs_p = (vb_root / rel_p).resolve()
+            if _is_within(abs_p, vb_root.resolve()) and abs_p.is_file():
+                cached_refs.append({**obj, "abs_path": str(abs_p)})
+
+    manifest = {
+        "run_id": run_root.name,
+        "mode": args.mode,
+        "scope": "single-frame",
+        "surface": args.surface,
+        "section_archetype": args.section_archetype or "declare-in-stage-1",
+        "transfer_contract": args.transfer_contract,
+        "persuasion_core": {"audience_state": "", "belief_shift": "", "visual_proof": ""},
+        "available_sku_angles": [],
+        "taste_memory_loaded": bool(taste_lines),
+        "cached_refs_available": len(cached_refs),
+        "benchmarks": [],
+        "selected_recipes": [],
+        "candidates": [],
+        "decision": {"winner": "", "locked_elements": [], "mutated_elements": []},
+        "retro": {"critic_missed_issues": [], "human_revision_cause": ""},
+    }
+    manifest_path = run_root / "benchmark_run.json"
+    if not manifest_path.exists():
+        manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"Initialized run workspace: {manifest_path}")
+    else:
+        print(f"Reusing existing run manifest (preserved unchanged): {manifest_path}")
+    if taste_lines:
+        print(f"Loaded {len(taste_lines)} taste_log precedent(s) from {taste_path}:")
+        for ln in taste_lines[-5:]:
+            print(ln)
+    else:
+        print(f"No taste_log.jsonl found at {taste_path} (optional; create at Stage 5).")
+    if cached_refs:
+        print(f"Found {len(cached_refs)} cached same-section ref(s) in {idx_path}:")
+        for cr in cached_refs[-5:]:
+            print(
+                f"  - [{cr.get('section_archetype', '?')}] {cr.get('label', 'ref')} "
+                f"({cr.get('width', '?')}x{cr.get('height', '?')}): {cr['abs_path']}"
+            )
+    return 0
 
 
 def _run_main(
@@ -1449,6 +1687,23 @@ def _run_main(
     args: argparse.Namespace,
     matte_rgb: Tuple[int, int, int],
 ) -> int:
+    if args.responsive_sheet:
+        if not args.html:
+            ap.error("--html is required with --responsive-sheet.")
+        size, telemetry = compose_responsive_sheet(
+            html_path=args.html,
+            out_png=args.out,
+            title=args.title,
+            wait_ms=args.wait_ms,
+            strict_html=not args.allow_html_issues,
+            allow_desktop_scroll=args.allow_scroll,
+            matte_rgb=matte_rgb,
+        )
+        if args.json_report:
+            write_json_report(args.json_report, telemetry)
+        print(f"Saved responsive sheet {args.out} ({size[0]}x{size[1]})")
+        return 0
+
     if args.render_only:
         if not args.html:
             ap.error("--html is required with --render-only.")
@@ -1468,8 +1723,11 @@ def _run_main(
             allow_scroll=args.allow_scroll,
         )
         rendered = open_image_rgb(args.out, matte_rgb)
+        if args.safe_zone:
+            apply_safe_zone_overlay(rendered, args.safe_zone).save(args.out, "PNG", optimize=True)
         telemetry: dict[str, Any] = {
             "out": os.path.abspath(args.out),
+            "safe_zone": args.safe_zone,
             "our": compute_image_telemetry(rendered),
             "html_audit": html_report,
         }
@@ -1478,13 +1736,7 @@ def _run_main(
                 rendered, strict=args.strict_aspect, src_path=args.out
             )
         if args.json_report:
-            rep_dir = os.path.dirname(os.path.abspath(args.json_report))
-            if rep_dir:
-                os.makedirs(rep_dir, exist_ok=True)
-            Path(args.json_report).write_text(
-                json.dumps(telemetry, indent=2, ensure_ascii=False) + "\n",
-                encoding="utf-8",
-            )
+            write_json_report(args.json_report, telemetry)
         print(f"Rendered {args.out} ({rendered.width}x{rendered.height})")
         return 0
 
@@ -1561,18 +1813,23 @@ def _run_main(
             saved_dir = os.path.dirname(os.path.abspath(args.save_our_png))
             if saved_dir:
                 os.makedirs(saved_dir, exist_ok=True)
-            render_path = args.save_our_png
+            our_source = args.save_our_png
             cleanup_tmp = False
         else:
             tf = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
-            render_path = tf.name
+            our_source = tf.name
             tf.close()
             cleanup_tmp = True
+    else:
+        our_source = args.our_png
+        cleanup_tmp = False
 
-        try:
+    try:
+        if args.html:
+            assert target_size is not None
             html_report = render_html(
                 args.html,
-                render_path,
+                our_source,
                 width=target_size[0],
                 height=target_size[1],
                 dpr=dpr,
@@ -1580,28 +1837,9 @@ def _run_main(
                 strict_html=not args.allow_html_issues,
                 allow_scroll=args.allow_scroll,
             )
-            size, telemetry, ref_im, our_im = compose_pair(
-                ref_png=args.ref,
-                our_png=render_path,
-                ref_label=args.ref_label,
-                our_label=args.our_label,
-                out_png=args.out,
-                target_size=target_size,
-                max_panel_w=args.max_panel_width,
-                max_panel_h=args.max_panel_height,
-                fit_mode=args.fit,
-                matte_rgb=matte_rgb,
-                strict_aspect=args.strict_aspect,
-                safe_zone=args.safe_zone,
-                amazon_main_check=amazon_main_check,
-            )
-        finally:
-            if cleanup_tmp and os.path.exists(render_path):
-                os.remove(render_path)
-    else:
         size, telemetry, ref_im, our_im = compose_pair(
             ref_png=args.ref,
-            our_png=args.our_png,
+            our_png=our_source,
             ref_label=args.ref_label,
             our_label=args.our_label,
             out_png=args.out,
@@ -1614,6 +1852,9 @@ def _run_main(
             safe_zone=args.safe_zone,
             amazon_main_check=amazon_main_check,
         )
+    finally:
+        if cleanup_tmp and os.path.exists(our_source):
+            os.remove(our_source)
 
     if html_report is not None:
         telemetry["html_audit"] = html_report
@@ -1625,13 +1866,7 @@ def _run_main(
         print(f"Saved diagnostic {args.diagnostic} ({diag_size[0]}x{diag_size[1]})")
 
     if args.json_report:
-        rep_dir = os.path.dirname(os.path.abspath(args.json_report))
-        if rep_dir:
-            os.makedirs(rep_dir, exist_ok=True)
-        Path(args.json_report).write_text(
-            json.dumps(telemetry, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
-        )
+        write_json_report(args.json_report, telemetry)
 
     print(f"Saved {args.out} ({size[0]}x{size[1]})")
     return 0

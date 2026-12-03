@@ -1,7 +1,7 @@
 {
   "name": "visual-benchmark-design",
   "displayName": "Visual Benchmark Design (Persuasion-First, 3-Layer Visual Synthesis)",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Progressive-disclosure visual benchmarking and synthesis workflow across Antigravity, Codex, and Claude Code: lean <=6.5 KB router, 4 domain packs, role-scoped blind critic checklist, >=3 strictly same-section varied references, direct-to-render Stage 4 gallery, originality firewall, and optional taste memory.",
   "author": {
     "name": "Edward",

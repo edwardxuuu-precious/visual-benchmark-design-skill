@@ -2,6 +2,19 @@
 
 All notable changes to `visual-benchmark-design` are documented in this file.
 
+## [3.1.0] - 2026-12-03
+
+### Added
+- **`--responsive-sheet` (`compose_side_by_side.py`):** Renders `--html` across `desktop (1440×900)`, `tablet (900×900)`, and `mobile (390×844 @2x)` with strict horizontal-overflow checks into ONE equal-height stitched responsive proof PNG + per-viewport JSON telemetry.
+- **Reusable Local Reference Cache (`--cache-ref` + `--init-run` lookup):** Caches verified same-section reference PNGs into `.visual-benchmark/ref_cache/<archetype>/` (auto-gitignored) with collision-proof SHA-1 keys and `ref_index.jsonl`, automatically surfaced by `--init-run` on repeat tasks.
+
+### Fixed (Post-v3.0 Full-Repo Deep Audit)
+- **Strict Horizontal Overflow under `--allow-scroll`:** Decoupled `Horizontal overflow` from `--allow-scroll` so scrollable mobile/tablet/dashboard pages allow vertical scrolling while ALWAYS failing `scrollWidth > viewport`.
+- **Hardened Host Filesystem Confinement (`compute_allowed_root`):** Fixed ancestor climbing in `/tmp` (`/private/tmp` -> `/private`), Windows drive roots (`C:\`), and `/Users` / `/home` shared roots; added `/tmp` `../../etc/passwd` 404 regression test.
+- **CJK/Unicode Cache-Key Parity & Collision Safety:** Unified `make_cache_key` across `--cache-ref` and `--init-run` so CJK archetypes never bypass filtering or collide, honored `--matte` on transparent cached refs, confined `ref_index.jsonl` paths to `.visual-benchmark/`, and deduplicated `write_json_report` + `compose_pair`.
+- **Inline `<svg><style>` False Font Failures & Input Validation:** Skipped lowercase SVG `<style>`/`<title>`/`<desc>`/`<metadata>`/`<template>` nodes and escaped quotes in Canvas font checks; rejected `NaN`/`Inf` `--dpr`, `--wait-ms > 55000`, and conflicting mode flags; honored `--safe-zone` in `--render-only`; fixed `--contact-sheet --cell-width` auto-column estimation and `install.sh` legacy plugin migration path.
+- **Doc & Critic Rule Parity:** Restored locked-copy preservation in `craft-and-firewall.md`, added compact Domain QA Overrides (SaaS, Amazon A+, Pitch Slides, Print/Packaging) to `critic-checklist.md`, and aligned `ecommerce-and-photo.md`, `web-and-app.md`, `--help`, and `README*.md`.
+
 ## [3.0.0] - 2026-12-03
 
 ### Changed (4-Level True Progressive-Disclosure Architecture — ~75–80% Token Reduction)

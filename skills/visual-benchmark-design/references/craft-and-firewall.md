@@ -32,7 +32,7 @@ Reject vague adjectives ("clean", "modern", "premium"). Quantify every selected 
 - **Layer 3 — Typography & Brand Voice:**
   - *Type & micro-spacing:* Display vs. body/mono pairing, exact `H1:Body` scale multiplier (`4.5x` monumental vs. `2.2x` utilitarian), display tracking (`-0.03em` to `-0.04em`), uppercase eyebrow (`+0.12–0.14em`), display leading (`0.95–1.08`), body leading (`1.45–1.65`), `tabular-nums` for prices/specs, CJK zero trailing orphans (`孤字`).
   - *Color proportion:* Dominant ground / ink / accent split (`85/12/3`); cap decorative accent at `<=1.5x` benchmark accent ratio.
-- **Mandatory Beat-It Critique (Precedence vs. Restraint):** Name 1 real weakness in the benchmark and our exact upgrade. Default to *upgrading or replacing* existing elements within `+1` text node / `±10pp` whitespace; if Stage 1 persuasion proof genuinely needs an extra structured rail (e.g. 1 compact spec strip), budget it explicitly into Layer 1 Skeleton in Stage 3 instead of bolting clutter on in Stage 4.
+- **Mandatory Beat-It Critique & Locked Copy Preservation:** Name 1 real weakness in the benchmark and our exact upgrade. Default to *upgrading or replacing* existing elements within `+1` text node / `±10pp` whitespace; if Stage 1 persuasion proof genuinely needs an extra structured rail (e.g. 1 compact spec strip), budget it explicitly into Layer 1 Skeleton in Stage 3 instead of bolting clutter on in Stage 4. When the user's copy/proof are already locked (pure lighting/format `mimic` or `master-study`), **preserve locked copy verbatim** and treat visual craft/legibility as the vehicle.
 
 ## 3. Compact Bad-vs-Good Calibration Anchors
 

@@ -3,7 +3,7 @@
 English | [简体中文](./README.zh-CN.md)
 
 [![CI](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-3.0.0-blue)
+![Version](https://img.shields.io/badge/version-3.1.0-blue)
 ![Python](https://img.shields.io/badge/python-%3E%3D3.9-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
@@ -38,7 +38,7 @@ Stage 5: Native Delivery & Log -> Ship native format (.pptx, 300 DPI print PDF, 
 
 ## Progressive-disclosure architecture (`SKILL.md <= 6.5 KB`)
 
-- [SKILL.md](./skills/visual-benchmark-design/SKILL.md): Lean 2-mode router, 7 hard rules, 5-stage gate spine, and strict Lazy-Load Routing Table (`<= 6.5 KB`).
+- [SKILL.md](./skills/visual-benchmark-design/SKILL.md): Lean 2-mode router, 6 hard rules, 5-stage gate spine, and strict Lazy-Load Routing Table (`<= 6.5 KB`).
 - **4 Self-Contained Domain Packs (load ONLY 1 matching target surface):**
   - [references/domains/web-and-app.md](./skills/visual-benchmark-design/references/domains/web-and-app.md): Web sections, PDPs, landing pages, dense SaaS dashboards, mobile app UI, OG cards & email headers.
   - [references/domains/social-and-video.md](./skills/visual-benchmark-design/references/domains/social-and-video.md): Xiaohongshu (`xiaohongshu` MCP), YouTube thumbnails, Instagram 4:5, Reels/TikTok/Remotion 9:16, digital posters & paid ads.
@@ -67,10 +67,19 @@ python3 skills/visual-benchmark-design/scripts/verify_all.py
 ### Core CLI commands (`compose_side_by_side.py`)
 
 ```bash
-# Stage 1: Scaffold run directory + benchmark_run.json & load workspace taste_log.jsonl (0 tokens reading schema docs)
+# Stage 1: Cache a verified ref locally for instant reuse, then initialize run + check taste_log/ref_cache
+python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
+  --cache-ref refs/bo_pdp.png --section-archetype transactional-hardware-buy-box-pdp \
+  --ref-label "B&O Split PDP" --ref-url "https://www.bang-olufsen.com/en/us/speakers/beosound-a1"
+
 python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
   --init-run scratch/my_pdp_run --mode explore --surface desktop \
   --section-archetype transactional-hardware-buy-box-pdp --transfer-contract brand-strict
+
+# Stage 5: Single-command 3-viewport responsive proof sheet (1440 / 900 / 390px with strict horizontal-overflow checks)
+python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
+  --responsive-sheet --html deliverable/section.html \
+  --title "Responsive Proof (1440 / 900 / 390)" --out boards/responsive_3vp.png
 
 # Stage 4: Showcase our rendered options side-by-side (or opt-in ref board)
 python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \

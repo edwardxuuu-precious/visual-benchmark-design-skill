@@ -3,7 +3,7 @@
 [English](./README.md) | 简体中文
 
 [![CI](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/edwardxuuu-precious/visual-benchmark-design-skill/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-3.0.0-blue)
+![Version](https://img.shields.io/badge/version-3.1.0-blue)
 ![Python](https://img.shields.io/badge/python-%3E%3D3.9-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
@@ -26,7 +26,7 @@
 
 ## 渐进式按需加载结构（`SKILL.md <= 6.5 KB`）
 
-- [SKILL.md](./skills/visual-benchmark-design/SKILL.md)：极简双模式路由、7 条硬规则、5 阶段骨架与硬性按需读取路由表（`<= 6.5 KB`）。
+- [SKILL.md](./skills/visual-benchmark-design/SKILL.md)：极简双模式路由、6 条硬规则、5 阶段骨架与硬性按需读取路由表（`<= 6.5 KB`）。
 - **4 个独立媒介包（每次任务只加载对应的 1 个）：**
   - [references/domains/web-and-app.md](./skills/visual-benchmark-design/references/domains/web-and-app.md)：官网模块、商品页 PDP、落地页、高密 SaaS 后台、移动端 App UI、OG 卡片与邮件头图。
   - [references/domains/social-and-video.md](./skills/visual-benchmark-design/references/domains/social-and-video.md)：小红书（`xiaohongshu` MCP）、YouTube 缩略图、IG 4:5、9:16 Reels/TikTok/Remotion、数字海报与信息流广告。
@@ -55,10 +55,19 @@ python3 skills/visual-benchmark-design/scripts/verify_all.py
 ### 核心命令（`compose_side_by_side.py`）
 
 ```bash
-# Stage 1：一键初始化工作目录、benchmark_run.json 并自动读取 taste_log.jsonl（无需读改稿文档）
+# Stage 1：缓存已验好的同类别高分参考，再一键初始化工作区并自动读取 taste_log 与缓存参考
+python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
+  --cache-ref refs/bo_pdp.png --section-archetype transactional-hardware-buy-box-pdp \
+  --ref-label "B&O Split PDP" --ref-url "https://www.bang-olufsen.com/en/us/speakers/beosound-a1"
+
 python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
   --init-run scratch/my_pdp_run --mode explore --surface desktop \
   --section-archetype transactional-hardware-buy-box-pdp --transfer-contract brand-strict
+
+# Stage 5：一键生成桌面 1440 / 平板 900 / 手机 390 三端响应式验收总览图（严格拦横向溢出）
+python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \
+  --responsive-sheet --html deliverable/section.html \
+  --title "三端响应式验收（1440 / 900 / 390）" --out boards/responsive_3vp.png
 
 # Stage 4：生成我方 3 套成品直接对比总览板
 python3 skills/visual-benchmark-design/scripts/compose_side_by_side.py \

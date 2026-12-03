@@ -18,12 +18,11 @@ The parent agent must supply this fresh subagent with zero authoring history and
 3. **SKU & Asset Authenticity Gate:** Compare pixels against ground-truth SKU photos — verify 100% geometry (button count, proportions, ports, seams, wordmarks), matched lighting polarity, grounded contact shadows, and zero sticker halos or AI-hallucinated hardware details. *(For zero-photo software dashboards, audit realistic non-Lorem domain data and uniform SVG icon geometry instead.)*
 4. **Typography & Font Truth Gate:** Verify declared licensed/brand fonts actually painted across Latin and CJK stacks using `json_report` / diagnostic footer `WebFonts=` + visual inspection (zero silent Times/serif/OS-CJK fallback, zero faux-bold muddiness, zero CJK trailing orphans `孤字`, zero clipped/orphan lines).
 5. **Color & Restraint Gate:** Verify decorative brand accent stays `<= 1.5x` benchmark accent area (typically `<5%` on restrained frames), neutral temperatures do not clash, region/text budget stays within Stage 3 Layer-1 allowance, and intentional whitespace holds.
-6. **Real-Scale & Safe-Zone Gate:** Verify `--safe-zone` overlays occlude zero critical copy, faces, or CTAs, and `json_report` has `0` broken images/404s/overflows.
-   - *Feed covers, thumbnails, ads, OG cards, email headers:* `--diagnostic` `180px` dark (`#0F0F0F`) & light (`#FFFFFF`) thumbnails MUST read unmistakably in `0.5s`.
-   - *Desktop web heroes/PDPs (`1440×900`):* Use `180px` only for H1 + hero silhouette recognition (verify secondary `12–13px` spec rails at `1440px`, not `180px`).
-   - *Dense SaaS dashboards:* Exempt from `180px` cell legibility; check grayscale/squint regional clustering only.
-   - *Amazon Main:* Verify `amazon_main_audit` (`pure_white_border: true`, `has_unflattened_alpha: false`, `subject_fill_ratio >= 0.85`).
-7. **Compliance & Facts Gate:** Cross-check EVERY visible number, spec, claim, price, shipping line, and certification notice against the supplied Stage 1 verified facts and forbidden red lines. Zero unverified filler claims.
+6. **Real-Scale & Safe-Zone Gate:** Verify `--safe-zone` clears all copy/faces/CTAs and `json_report` has `0` broken images/404s/overflows.
+   - *Feed/thumb/ad/OG/email:* `--diagnostic` `180px` dark (`#0F0F0F`) & light (`#FFFFFF`) thumbs read in `0.5s`.
+   - *Desktop hero/PDP (`1440×900`):* Use `180px` only for H1 + hero silhouette; check `12–13px` spec rails at `1440px`.
+   - *Domain QA Overrides:* **Dense SaaS** exempt from `4.5x` type jump, `+1` cell caps & `180px` cell legibility (check `H1:Body 1.5x–2.2x`, region density, muted semantic tints). **Amazon Main** requires `pure_white_border: true`, `has_unflattened_alpha: false`, `subject_fill_ratio >= 0.85`. **Amazon A+** bans `$price`, `% off`, CTAs (`Buy Now`), stars & unverified warranties (`ALT <= 100 chars`). **Pitch Slides** require zero-baseline bars, direct labels (no gridlines/external legends), `<=3` colors, native `.pptx` objects. **Print/Packaging** requires `300 DPI`, `3mm` bleed, `>=6pt 100% K` body, `>=8pt` reversed text, `100% K` barcode & Prop65 clearance.
+7. **Compliance & Facts Gate:** Cross-check EVERY number, spec, claim, price, shipping line, and cert notice against Stage 1 verified facts and forbidden red lines. Zero unverified filler claims.
 
 ## 3. Eight Uncanny-Valley Anti-Patterns (Automatic Defect Flags)
 

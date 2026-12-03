@@ -25,7 +25,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from PIL import Image
 
@@ -165,27 +165,65 @@ def check_compositor_and_regressions() -> None:
         assert_true(csb.PRESETS["a4-print-300dpi"][:2] == (2480, 3508), "a4-print-300dpi must be 2480x3508")
         assert_true(csb.PRESETS["youtube-thumb"][:2] == (1280, 720), "youtube-thumb must be 1280x720")
 
-        # v3.0 --init-run test (scaffolds dirs + benchmark_run.json + reads taste_log.jsonl without loading steering docs)
+        # v3.0 & v3.1 --cache-ref + --init-run test (CJK parity, collision safety, --matte honor, .gitignore, taste_log)
         ws_dir = tmp / "fake_ws"
         (ws_dir / ".visual-benchmark").mkdir(parents=True)
         (ws_dir / ".visual-benchmark" / "taste_log.jsonl").write_text(
             '{"date":"2026-12-03","surface":"desktop","proven_archetype":"3-angle-bento"}\n',
             encoding="utf-8",
         )
+        # Cache 1 desktop-hero ref + 2 distinct CJK "小红书封面" refs (with RGBA transparency + --matte #ffffff)
+        ref_dh = tmp / "dh.png"
+        make_solid_png(ref_dh, 600, 400, (30, 40, 50))
+        ref_xhs_a = tmp / "xhs_a.png"
+        Image.new("RGBA", (400, 533), (0, 0, 0, 0)).save(ref_xhs_a)
+        ref_xhs_b = tmp / "xhs_b.png"
+        make_solid_png(ref_xhs_b, 400, 533, (240, 235, 228))
+        for c_args in (
+            ["--cache-ref", str(ref_dh), "--section-archetype", "desktop-hero", "--ref-label", "Linear Hero", "--workspace", str(ws_dir)],
+            ["--cache-ref", str(ref_xhs_a), "--section-archetype", "小红书封面", "--ref-label", "对标封面A", "--matte", "#ffffff", "--workspace", str(ws_dir)],
+            ["--cache-ref", str(ref_xhs_b), "--section-archetype", "小红书封面", "--ref-label", "另一张封面A", "--workspace", str(ws_dir)],
+        ):
+            r_c = run_cli(c_args)
+            assert_true(r_c.returncode == 0, f"--cache-ref failed: {r_c.stderr}")
+        assert_true("ref_cache/" in (ws_dir / ".visual-benchmark" / ".gitignore").read_text(encoding="utf-8"),
+                    "--cache-ref must create .visual-benchmark/.gitignore ignoring ref_cache/")
+        idx_lines = [json.loads(l) for l in (ws_dir / ".visual-benchmark" / "ref_index.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+        assert_true(len(idx_lines) == 3, f"Expected 3 non-colliding cached ref entries, got {len(idx_lines)}: {idx_lines}")
+        xhs_a_entry = [e for e in idx_lines if e["label"] == "对标封面A"][0]
+        with Image.open(ws_dir / ".visual-benchmark" / xhs_a_entry["path"]) as xim:
+            assert_true(xim.getpixel((5, 5)) == (255, 255, 255), f"--cache-ref ignored --matte #ffffff: {xim.getpixel((5, 5))}")
+
         init_dir = tmp / "run_init_test"
         res_init = run_cli([
             "--init-run", str(init_dir),
             "--mode", "explore",
-            "--surface", "desktop",
-            "--section-archetype", "transactional-hardware-buy-box-pdp",
+            "--surface", "portrait-3x4",
+            "--section-archetype", "小红书封面",
             "--workspace", str(ws_dir),
         ])
         assert_true(res_init.returncode == 0, f"--init-run failed: {res_init.stderr}")
         assert_true("3-angle-bento" in res_init.stdout, f"--init-run missed taste_log precedent: {res_init.stdout}")
+        assert_true("Found 2 cached same-section ref(s)" in res_init.stdout, f"CJK archetype cache filter broken: {res_init.stdout}")
+        assert_true("Linear Hero" not in res_init.stdout, f"Unrelated desktop-hero leaked into CJK archetype filter: {res_init.stdout}")
         m_json = json.loads((init_dir / "benchmark_run.json").read_text(encoding="utf-8"))
-        assert_true(m_json["section_archetype"] == "transactional-hardware-buy-box-pdp", f"Bad manifest: {m_json}")
-        assert_true(m_json["taste_memory_loaded"] is True, f"taste_memory_loaded should be True: {m_json}")
+        assert_true(m_json["section_archetype"] == "小红书封面", f"Bad manifest: {m_json}")
+        assert_true(m_json["taste_memory_loaded"] is True and m_json["cached_refs_available"] == 2, f"Bad manifest flags: {m_json}")
         assert_true((init_dir / "boards").is_dir() and (init_dir / "renders").is_dir(), "Missing scaffolded run subdirs")
+
+        # v3.1 security unit checks on compute_allowed_root (POSIX /tmp, /Users, /home & Windows C:\)
+        assert_true(csb.compute_allowed_root(PurePosixPath("/private/tmp/sub")) == PurePosixPath("/private/tmp/sub"),
+                    "compute_allowed_root climbed into /private/tmp or /private!")
+        assert_true(csb.compute_allowed_root(PurePosixPath("/tmp/sub")) == PurePosixPath("/tmp/sub"),
+                    "compute_allowed_root climbed into /tmp!")
+        assert_true(csb.compute_allowed_root(PurePosixPath("/Users/alice/proj")) == PurePosixPath("/Users/alice"),
+                    "compute_allowed_root climbed into /Users!")
+        assert_true(csb.compute_allowed_root(PurePosixPath("/home/alice/proj")) == PurePosixPath("/home/alice"),
+                    "compute_allowed_root climbed into /home!")
+        assert_true(csb.compute_allowed_root(PureWindowsPath("C:/Users/edward/proj")) == PureWindowsPath("C:/Users/edward"),
+                    "compute_allowed_root climbed into C:\\Users or C:\\!")
+        assert_true(csb.compute_allowed_root(PureWindowsPath("C:/work")) == PureWindowsPath("C:/work"),
+                    "compute_allowed_root climbed into C:\\!")
 
         # B1 regression: wide Amazon A+ banner (1464x300) must scale to 960x197 (NOT clamped to 240px!)
         ref_ap = tmp / "ref_aplus.png"
@@ -520,6 +558,10 @@ def check_compositor_and_regressions() -> None:
             ["--contact-sheet", "--inputs", str(ref_desk), "--cols", "abc", "--out", str(tmp / "c4.png")],
             ["--ref", str(ref_desk), "--our-png", str(our_desk), "--dpr", "0", "--out", str(tmp / "c5.png")],
             ["--ref", str(ref_desk), "--our-png", str(our_desk), "--wait-ms", "0", "--out", str(tmp / "c6.png")],
+            ["--ref", str(ref_desk), "--our-png", str(our_desk), "--wait-ms", "90000", "--out", str(tmp / "c7.png")],
+            ["--ref", str(ref_desk), "--our-png", str(our_desk), "--dpr", "nan", "--out", str(tmp / "c8.png")],
+            ["--ref", str(ref_desk), "--our-png", str(our_desk), "--dpr", "inf", "--out", str(tmp / "c9.png")],
+            ["--render-only", "--responsive-sheet", "--html", str(corrupt), "--out", str(tmp / "c10.png")],
         ):
             r_bad = run_cli(bad_args)
             assert_true(r_bad.returncode != 0, f"Expected non-zero for invalid CLI: {bad_args}")
@@ -741,7 +783,87 @@ def check_compositor_and_regressions() -> None:
                 mpx = mim.getpixel((700, 400))
                 assert_true(mpx[1] > 110 and mpx[0] < 50, f"Mobile @media (max-width:400px) did not apply: {mpx}")
 
-            print(f"[PASS] Headless Chrome clean render, mobile 390px, --render-only, --save-our-png, '#' path, ../assets, file:///, and B3/R2/X2/R9 audits verified ({chrome_bin})")
+            # v3.1 regression: --allow-scroll allows vertical scroll while STILL strictly failing horizontal overflow!
+            h_ovf_html = tmp / "horiz_overflow_scroll.html"
+            h_ovf_html.write_text(
+                "<!doctype html><html><body style='margin:0;width:1800px;height:2000px;background:#222;'>Wide</body></html>",
+                encoding="utf-8",
+            )
+            res_hovf = run_cli([
+                "--render-only", "--preset", "desktop", "--allow-scroll",
+                "--html", str(h_ovf_html), "--out", str(tmp / "hovf_fail.png"),
+            ])
+            assert_true(res_hovf.returncode != 0 and "Horizontal overflow" in res_hovf.stderr,
+                        f"v3.1 --allow-scroll failed to catch horizontal overflow: {res_hovf.stderr}")
+
+            # v3.1 regression: inline <svg><style>/<title> MUST NOT trigger false missing font failure
+            svg_html = tmp / "inline_svg_style.html"
+            svg_html.write_text(
+                "<!doctype html><html><body style='margin:0;width:400px;height:400px;background:#111;'>"
+                "<svg width='40' height='40' style=\"font-family:'NonRenderedSvgFont',serif;\">"
+                "<style>.st0{fill:#fff;}</style><title>Check</title><rect class='st0' width='20' height='20'/></svg>"
+                "</body></html>",
+                encoding="utf-8",
+            )
+            res_svg = run_cli([
+                "--render-only", "--width", "400", "--height", "400", "--safe-zone", "xhs",
+                "--html", str(svg_html), "--out", str(tmp / "svg_ok.png"),
+            ])
+            assert_true(res_svg.returncode == 0, f"v3.1 inline <svg><style> caused false font error: {res_svg.stderr}")
+
+            # v3.1 regression: --responsive-sheet renders 1440 / 900 / 390 cleanly AND fails mobile horizontal overflow
+            resp_ok_html = tmp / "resp_ok.html"
+            resp_ok_html.write_text(
+                "<!doctype html><html><head><style>"
+                "html,body{margin:0;width:100%;background:#fff;font-family:Helvetica,sans-serif;}"
+                ".box{width:100%;height:700px;background:#0e3b2e;color:#fff;}"
+                "@media (max-width:960px){.box{height:1100px;}}"
+                "</style></head><body><div class='box'>Responsive</div></body></html>",
+                encoding="utf-8",
+            )
+            resp_out = tmp / "resp_3vp.png"
+            resp_rep = tmp / "resp_3vp.json"
+            res_resp = run_cli([
+                "--responsive-sheet", "--html", str(resp_ok_html),
+                "--title", "Responsive Proof", "--json-report", str(resp_rep), "--out", str(resp_out),
+            ])
+            assert_true(res_resp.returncode == 0 and resp_out.is_file(), f"v3.1 --responsive-sheet failed: {res_resp.stderr}")
+            r_data = json.loads(resp_rep.read_text(encoding="utf-8"))
+            assert_true(
+                r_data["viewports"]["desktop"]["html_audit"]["clientWidth"] == 1440
+                and r_data["viewports"]["tablet"]["html_audit"]["clientWidth"] == 900
+                and r_data["viewports"]["mobile"]["html_audit"]["clientWidth"] == 390,
+                f"v3.1 --responsive-sheet wrong viewport widths: {r_data}",
+            )
+
+            resp_bad_mob = tmp / "resp_bad_mob.html"
+            resp_bad_mob.write_text(
+                "<!doctype html><html><body style='margin:0;background:#fff;'><div style='width:500px;height:400px;'>Too wide for 390</div></body></html>",
+                encoding="utf-8",
+            )
+            res_rbm = run_cli([
+                "--responsive-sheet", "--html", str(resp_bad_mob), "--out", str(tmp / "resp_fail.png"),
+            ])
+            assert_true(res_rbm.returncode != 0 and "Horizontal overflow" in res_rbm.stderr,
+                        f"v3.1 --responsive-sheet missed mobile 390px horizontal overflow: {res_rbm.stderr}")
+
+            # v3.1 security regression: /tmp/<dir>/escape.html MUST NOT read ../../etc/passwd via /private climb
+            if Path("/tmp").is_dir() and Path("/etc/passwd").is_file():
+                with tempfile.TemporaryDirectory(prefix="vbd_tmp_sec_", dir="/tmp") as tmp_sec:
+                    sec_html = Path(tmp_sec) / "escape.html"
+                    sec_html.write_text(
+                        "<!doctype html><html><body style='margin:0;width:400px;height:400px;'>"
+                        "<link rel='stylesheet' href='../../etc/passwd'></body></html>",
+                        encoding="utf-8",
+                    )
+                    res_sec = run_cli([
+                        "--render-only", "--width", "400", "--height", "400",
+                        "--html", str(sec_html), "--out", str(tmp / "tmp_sec_fail.png"),
+                    ])
+                    assert_true(res_sec.returncode != 0 and "HTTP 404" in res_sec.stderr,
+                                f"v3.1 /tmp -> /private/etc/passwd confinement escape regression: {res_sec.stderr}")
+
+            print(f"[PASS] Headless Chrome clean render, mobile 390px, --responsive-sheet, --render-only, --save-our-png, '#' path, ../assets, file:///, and B3/R2/X2/R9/v3.1 audits verified ({chrome_bin})")
         else:
             print("[SKIP] Headless Chrome/Chromium not installed on this runner")
 

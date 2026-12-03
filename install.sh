@@ -179,6 +179,7 @@ uninstall_skill_dir() {
 
 migrate_legacy_paths() {
   local legacy_paths=(
+    "${HOME}/.gemini/config/plugins/${LEGACY_NAME}"
     "${HOME}/.agents/skills/${LEGACY_NAME}"
     "${CODEX_DIR}/skills/${LEGACY_NAME}"
     "${CLAUDE_DIR}/skills/${LEGACY_NAME}"
